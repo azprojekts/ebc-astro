@@ -13,12 +13,13 @@
 // Names and altitudes: src/data/khumbu/stops.json (via khumbu.ts), the same source as route.ts.
 // Stop ids below are the short codes used in "#plan=" links; they must not change.
 import { byCode, fmt, LAST_CHECKED } from './khumbu';
+import { passesBetween } from './khumbu-graph';
 
 export { fmt, LAST_CHECKED };
 
 export interface Hike { name: string; alt: number }
 export interface Choice { id: string; label: string; hikes: Hike[] }
-export interface Stop { id: string; name: string; alt: number; choices?: Choice[] }
+export interface Stop { id: string; name: string; alt: number; group: number; choices?: Choice[] }
 export interface PlanDay { s: string; h: string }
 
 export const START = { name: 'Kathmandu', alt: 1400 };
@@ -34,15 +35,20 @@ const one = (code: string): Choice => { const h = hike(code); return { id: code,
 const EBC: Hike = hike('ebc');
 const KP: Hike = hike('kp');
 
-/** In trail order, Lukla to Gorak Shep. Pheriche and Dingboche sit in parallel valleys; Chhukung is a side valley. */
-const ORDER: [code: string, choices?: Choice[]][] = [
-  ['lu'], ['ph'], ['mo'], ['na', [one('hev')]], ['kj'], ['te'], ['de'], ['pa'], ['pr'],
-  ['di', [one('nk')]], ['ch', [one('cr')]], ['tu'], ['lo'],
-  ['gs', [one('ebc'), one('kp'), { id: 'both', label: 'Base Camp and Kala Patthar', hikes: [EBC, KP] }]],
+/** Option groups in the stop menus. */
+export const GROUPS = ['Everest Base Camp trail', 'Gokyo valley and Cho La'];
+/** In trail order. Group 0: Lukla to Gorak Shep (Pheriche and Dingboche sit in parallel valleys; Chhukung is a
+ *  side valley). Group 1: the Gokyo valley from the Dudh Kosi to Gokyo, then Thagnak and Dzongla on either side
+ *  of Cho La. Kyangjuma is where the Gokyo trail leaves the EBC trail. */
+const ORDER: [code: string, group: number, choices?: Choice[]][] = [
+  ['lu', 0], ['ph', 0], ['mo', 0], ['na', 0, [one('hev')]], ['kj', 0], ['kg', 0], ['te', 0], ['de', 0], ['pa', 0], ['pr', 0],
+  ['di', 0, [one('nk')]], ['ch', 0, [one('cr')]], ['tu', 0], ['lo', 0],
+  ['gs', 0, [one('ebc'), one('kp'), { id: 'both', label: 'Base Camp and Kala Patthar', hikes: [EBC, KP] }]],
+  ['pt', 1], ['do', 1], ['lz', 1], ['ma', 1], ['go', 1, [one('gr')]], ['tg', 1], ['dz', 1],
 ];
-export const STOPS: Stop[] = ORDER.map(([code, choices]) => {
+export const STOPS: Stop[] = ORDER.map(([code, group, choices]) => {
   const s = byCode(code);
-  return { id: code, name: s.name, alt: s.alt, ...(choices ? { choices } : {}) };
+  return { id: code, name: s.name, alt: s.alt, group, ...(choices ? { choices } : {}) };
 });
 const BY_ID: Record<string, Stop> = Object.fromEntries(STOPS.map((s) => [s.id, s]));
 
@@ -74,15 +80,29 @@ export function tidy(plan: PlanDay[]): PlanDay[] {
   return plan.map((d, i) => ({ s: d.s, h: choicesFor(i ? plan[i - 1].s : null, d.s).some((c) => c.id === d.h) ? d.h : '' }));
 }
 
+/** Starting itineraries. classic, gokyo and chola are the plans in src/data/khumbu/routes.json; the planner page
+ *  checks at build time that they still match (routePlan), so the data file stays the single source. */
 export const PRESETS: Record<string, { label: string; plan: PlanDay[] }> = {
   classic: { label: 'Classic, 12 days', plan: decode('lu.ph.na.na-hev.te.di.di-nk.lo.gs-ebc.pr-kp.na.lu')! },
   fast: { label: 'Faster, 10 days', plan: decode('ph.na.na-hev.te.di.lo.gs-ebc.pr-kp.na.lu')! },
   slow: { label: 'Slower, 13 days', plan: decode('ph.na.na-hev.kj.pa.di.di-nk.tu.lo.gs-ebc.pr-kp.na.lu')! },
+  gokyo: { label: 'Gokyo Lakes, 12 days', plan: decode('lu.ph.na.na-hev.do.ma.ma.go.go-gr.do.na.lu')! },
+  chola: { label: 'Gokyo, Cho La and EBC, 15 days', plan: decode('lu.ph.na.na-hev.do.ma.go.go-gr.tg.dz.lo.gs-ebc.pr-kp.na.lu')! },
 };
+
+/** A routes.json day list as a planner code string ("lu.ph.na-hev…"), for the build-time check above. */
+export function routePlan(days: { stop: string; hikes?: string[] }[], codeOf: (id: string) => string): string {
+  return days.map((d) => {
+    const h = (d.hikes ?? []).map(codeOf);
+    const hike = h.length === 2 && h.includes('ebc') && h.includes('kp') ? 'both' : h[0] ?? '';
+    return hike ? `${codeOf(d.stop)}-${hike}` : codeOf(d.stop);
+  }).join('.');
+}
 
 export interface DayEval {
   i: number; stop: Stop; prevAlt: number; gain: number;
   choices: Choice[]; choice?: Choice;
+  via: Hike[];      // passes crossed on the way from the night before, higher than both nights (e.g. Cho La)
   ascent: boolean;  // sleeps higher than the night before
   hold: boolean;    // above 3,000 m and no higher than the night before (a rest day in guideline terms)
   rest: boolean;    // a hold night on the way up, before the highest night
@@ -113,8 +133,9 @@ export function evaluate(plan: PlanDay[]): Evaluation {
     const prevAlt = i ? BY_ID[plan[i - 1].s].alt : START.alt;
     const choices = choicesFor(i ? plan[i - 1].s : null, d.s);
     const gain = stop.alt - prevAlt;
+    const via = i ? passesBetween(byCode(plan[i - 1].s).id, byCode(d.s).id).map((p) => ({ name: p.name, alt: p.alt })) : [];
     return {
-      i, stop, prevAlt, gain, choices, choice: choices.find((c) => c.id === d.h),
+      i, stop, prevAlt, gain, choices, choice: choices.find((c) => c.id === d.h), via,
       ascent: gain > 0, hold: i > 0 && gain <= 0 && stop.alt > LINE, rest: false,
       over: gain > STEP && Math.max(prevAlt, stop.alt) > LINE, covered: false, run: 0,
       high: i === 0 && stop.alt > FIRST_NIGHT, top: false, warn: false,
@@ -133,7 +154,7 @@ export function evaluate(plan: PlanDay[]): Evaluation {
   }
   const rests = days.filter((d) => d.rest).length;
   const top = days[topIdx];
-  const highPoint = days.flatMap((d) => [{ name: d.stop.name, alt: d.stop.alt }, ...(d.choice?.hikes ?? [])])
+  const highPoint = days.flatMap((d) => [{ name: d.stop.name, alt: d.stop.alt }, ...d.via, ...(d.choice?.hikes ?? [])])
     .reduce((a, h) => (h.alt > a.alt ? h : a));
 
   const na = maxSleep <= LINE;
@@ -165,7 +186,7 @@ export function evaluate(plan: PlanDay[]): Evaluation {
     state: na ? 'na' : rests >= need ? 'ok' : 'warn',
     detail: na ? NA
       : need === 0 ? `Your highest night, ${top.stop.name} at ${fmt(maxSleep)} m, is less than 1,000 m above 3,000 m, so this rule asks for no extra night. This plan has ${plural(rests, 'rest day')}.`
-      : `Your highest night, ${top.stop.name} at ${fmt(maxSleep)} m, is ${fmt(maxSleep - LINE)} m above 3,000 m. That calls for ${plural(need, 'rest day')} on the way up; this plan has ${rests}.` + (rests < need ? ' Namche Bazaar and Dingboche are the usual places to add one.' : ''),
+      : `Your highest night, ${top.stop.name} at ${fmt(maxSleep)} m, is ${fmt(maxSleep - LINE)} m above 3,000 m. That calls for ${plural(need, 'rest day')} on the way up; this plan has ${rests}.` + (rests < need ? (days.some((d) => d.stop.group === 1) ? ' Namche Bazaar, Dole and Machhermo are the usual places to add one.' : ' Namche Bazaar and Dingboche are the usual places to add one.') : ''),
   });
 
   const worst = days.reduce((a, d) => (d.run > a.run ? d : a), days[0]);
@@ -202,7 +223,7 @@ const CROSS = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true
 export function rowsHtml(ev: Evaluation): string {
   const n = ev.days.length;
   return ev.days.map((d) => {
-    const stopOpts = STOPS.map((s) => `<option value="${s.id}"${s.id === d.stop.id ? ' selected' : ''}>${esc(s.name)}, ${fmt(s.alt)} m</option>`).join('');
+    const stopOpts = GROUPS.map((g, k) => `<optgroup label="${esc(g)}">${STOPS.filter((s) => s.group === k).map((s) => `<option value="${s.id}"${s.id === d.stop.id ? ' selected' : ''}>${esc(s.name)}, ${fmt(s.alt)} m</option>`).join('')}</optgroup>`).join('');
     const hike = d.choices.length
       ? `<label class="pl-hike"><span class="visually-hidden">Day ${d.i}: day hike</span><select class="pl-sel" data-k="h" data-i="${d.i}"><option value="">No day hike</option>${d.choices.map((c) => `<option value="${c.id}"${c.id === d.choice?.id ? ' selected' : ''}>${esc(c.label)}</option>`).join('')}</select></label>`
       : `<div class="pl-hike pl-none">No day hike from here</div>`;
@@ -210,6 +231,7 @@ export function rowsHtml(ev: Evaluation): string {
     if (d.high) tags.push(`<span class="pl-tag is-warn">First night above 2,750 m</span>`);
     if (d.over) tags.push(d.covered ? `<span class="pl-tag">Over 500 m, with a rest day next to it</span>` : `<span class="pl-tag is-warn">Over 500 m with no rest day before or after</span>`);
     if (d.run >= RUN) tags.push(`<span class="pl-tag is-warn">${ord(d.run)} night higher in a row</span>`);
+    for (const p of d.via) tags.push(`<span class="pl-tag">Over ${esc(p.name)}, ${fmt(p.alt)} m</span>`);
     if (d.rest) tags.push(`<span class="pl-tag is-rest">Rest day</span>`);
     if (d.top) tags.push(`<span class="pl-tag">Highest night</span>`);
     const gainCls = d.high || (d.over && !d.covered) ? ' is-warn' : d.gain < 0 ? ' is-down' : '';
@@ -268,12 +290,31 @@ export function chartHtml(ev: Evaluation): string {
   // Day hike spikes. Labels that would overlap one already drawn move up a line, or are left out (the dot keeps a tooltip).
   const placed: [number, number, number, string][] = []; // x0, x1, baseline y, text
   const free = (x0: number, x1: number, ty: number) => placed.every(([a, b, py]) => x1 < a - 4 || x0 > b + 4 || Math.abs(ty - py) > fs + 2);
+  // Passes crossed between two nights: a triangle halfway between the days, above the line.
+  for (const d of ev.days) {
+    d.via.forEach((p) => {
+      const x = +((X(d.i - 1) + X(d.i)) / 2).toFixed(1);
+      const base = +((y(d.prevAlt) + y(d.stop.alt)) / 2).toFixed(1);
+      const top = y(p.alt);
+      const color = p.alt >= 5300 ? '#C2410C' : '#1C6E7D';
+      const label = `${p.name} ${fmt(p.alt)}`;
+      const w = label.length * fs * 0.56;
+      const ty = top - 9;
+      const show = free(x - w / 2, x + w / 2, ty) && ty > 12;
+      if (show) placed.push([x - w / 2, x + w / 2, ty, label]);
+      out.push(`<g><title>Between day ${d.i - 1} and day ${d.i}: over ${esc(p.name)}, ${fmt(p.alt)} m</title><path d="M${x},${base} L${x},${top}" stroke="${color}" stroke-width="1.5" stroke-dasharray="1 3" stroke-linecap="round"/><path d="M${x},${+(top - 5.5).toFixed(1)} L${+(x + 5.5).toFixed(1)},${+(top + 4).toFixed(1)} L${+(x - 5.5).toFixed(1)},${+(top + 4).toFixed(1)} Z" fill="${color}"/>${show ? `<text x="${x}" y="${ty}" font-size="${fs}" fill="${color}" text-anchor="middle">${esc(label)}</text>` : ''}</g>`);
+    });
+  }
   for (const d of ev.days) {
     const hikes = d.choice?.hikes ?? [];
     hikes.forEach((h, k) => {
       const off = hikes.length > 1 ? (k ? 7 : -7) : 0;
       const x = X(d.i) + off;
-      const anchor = hikes.length > 1 ? (k ? 'start' : 'end') : x > 880 ? 'end' : 'middle';
+      // On a crowded chart (more than 12 days) a centred label would run into the next day's line if that night
+      // is almost as high as the hike; put it to the left instead.
+      const next = ev.days[d.i + 1];
+      const crowded = step < 70 && !!next && next.stop.alt >= h.alt - 400;
+      const anchor = hikes.length > 1 ? (k ? 'start' : 'end') : x > 880 || crowded ? 'end' : 'middle';
       const dx = anchor === 'start' ? 7 : anchor === 'end' ? -7 : 0;
       const label = `${h.name === EBC.name ? 'EBC' : h.name} ${fmt(h.alt)}`;
       const w = label.length * fs * 0.56;

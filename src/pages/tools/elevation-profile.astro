@@ -2,156 +2,199 @@
 import Base from '../../layouts/Base.astro';
 import ToolCards from '../../components/ToolCards.astro';
 import { SITE_NAME } from '../../lib/site';
-import { DAYS, PLANS, LAST_CHECKED, fmt, type PlanId, type Day, type Hike } from '../../lib/route';
-import { alt } from '../../lib/khumbu';
+import { LAST_CHECKED, fmt } from '../../lib/route';
+import { alt, stop } from '../../lib/khumbu';
+import { PROFILES, COMPARE, y } from '../../lib/profile';
+import { routePlan } from '../../lib/planner';
+import routes from '../../data/khumbu/routes.json';
 
-const y = (a: number) => +(280 - (a - 2400) * 0.073529).toFixed(1);
-const X = (i: number) => 60 + i * 80;
-const planIds = Object.keys(PLANS) as PlanId[];
-const DEFAULT: PlanId = 'ebc';
+// Three routes, one view each, plus a comparison. The classic view is the original page (default, and the only
+// one shown without JavaScript); "#route=gokyo", "#route=gokyo-cho-la-ebc" or "#route=compare" open the others.
+const DEFAULT = 'classic';
+const planLink = (id: string) => `/tools/acclimatization-planner/#plan=${routePlan(routes.find((r) => r.id === id)!.days, (s) => stop(s).code)}`;
+const list = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}` : xs[0] ?? '');
+const views = [...PROFILES.map((p) => ({ id: p.id, label: p.button })), { id: 'compare', label: 'Compare all three' }];
 
-/** Days for one plan: base itinerary with the day 8 and 9 overrides applied. */
-function daysFor(plan: PlanId): (Day & { i: number })[] {
-  return DAYS.map((d, i) => ({ ...d, ...(i === 8 ? PLANS[plan].d8 : i === 9 ? PLANS[plan].d9 : {}), i }) as Day & { i: number });
-}
-function card(d: Day & { i: number }, prev?: Day) {
-  const gain = prev ? d.sleep - prev.sleep : 0;
-  const over = gain > 500 && Math.max(prev?.sleep ?? 0, d.sleep) > 3000;
-  const top = (d.hikes ?? []).reduce<Hike | undefined>((a, h) => (!a || h.alt > a.alt ? h : a), undefined);
-  return {
-    label: `Day ${d.i}${d.rest ? ' (rest day)' : ''}`, title: d.title, note: d.note, over,
-    sleepTxt: `${fmt(d.sleep)} m`,
-    change: !prev ? '—' : `${gain > 0 ? '+' : gain < 0 ? '−' : '±'}${fmt(Math.abs(gain))} m`,
-    high: top ? `${top.name}, ${fmt(top.alt)} m` : '',
-    time: d.time ?? '',
-  };
-}
-const plans = Object.fromEntries(planIds.map((p) => {
-  const ds = daysFor(p);
-  return [p, ds.map((d, i) => card(d, ds[i - 1]))];
-}));
-const base = daysFor(DEFAULT);
-const path = base.map((d, i) => `${i ? 'L' : 'M'}${X(i)},${y(d.sleep)}`).join(' ');
-const overCount = plans[DEFAULT].filter((c) => c.over).length;
-const sel = 8;
-
-// Day hikes (climb high, sleep low): acclimatization hikes always, day 8–9 summits per plan
-type Spike = { plan?: PlanId; x: number; from: number; to: number; label: string; color: string; anchor: 'start' | 'end' | 'middle'; dx: number };
-const spikes: Spike[] = [];
-for (const i of [3, 6]) for (const h of DAYS[i].hikes ?? []) spikes.push({ x: X(i), from: y(DAYS[i].sleep), to: y(h.alt), label: `${h.name} ${fmt(h.alt)}`, color: '#1C6E7D', anchor: 'middle', dx: 0 });
-for (const p of planIds) for (const i of [8, 9]) {
-  const ds = daysFor(p);
-  (ds[i].hikes ?? []).forEach((h, k, arr) => {
-    const off = arr.length > 1 ? (k ? 10 : -10) : 0;
-    const left = off < 0 || (i === 8 && arr.length === 1);
-    const label = h.name === 'Everest Base Camp' ? `EBC ${fmt(h.alt)}` : `${h.name} ${fmt(h.alt)}`;
-    spikes.push({ plan: p, x: X(i) + off, from: y(ds[i].sleep), to: y(h.alt), label, color: '#C2410C', anchor: left ? 'end' : 'start', dx: left ? -8 : 8 });
-  });
-}
+// Comparison chart: day on the x axis (up to 15 days), sleeping altitude only.
+const maxDays = Math.max(...COMPARE.map((c) => c.days));
+const cx = (i: number) => +(60 + i * (880 / (maxDays - 1))).toFixed(1);
+// Where routes share a stretch (Lukla to Namche) the lines would hide each other: draw them 3 px apart.
+const OFF = [0, 3, -3];
+const cy = (a: number, k: number) => +(y(a) + OFF[k]).toFixed(1);
+const labelAt = (c: (typeof COMPARE)[number], k: number) => (k === 1
+  ? { x: cx(9) - 12, y: cy(c.sleeps[9], k) + 20, anchor: 'end' }
+  : { x: cx(c.top.day), y: cy(c.top.alt, k) - 12, anchor: 'middle' });
 ---
 <Base title={`EBC elevation profile, day by day | ${SITE_NAME}`} description="Interactive elevation profile of the Everest Base Camp trek: where you sleep each night, acclimatization hikes, and three ways to fit in EBC and Kala Patthar.">
 <style is:global>
   [data-plan="ebc"] .p-kp, [data-plan="ebc"] .p-both,
   [data-plan="kp"] .p-ebc, [data-plan="kp"] .p-both,
   [data-plan="both"] .p-ebc, [data-plan="both"] .p-kp { display: none; }
+  [data-route-view][hidden] { display: none; }
+  .cmp-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  .cmp-table th, .cmp-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+  .cmp-table th[scope="col"] { font-weight: 700; color: var(--muted-2); font-size: 14px; }
+  .cmp-table td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 </style>
 <div class="wrap" style="padding-top: 40px; padding-bottom: 72px; font-family: var(--sans)">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/tools/">Tools</a><span aria-hidden="true">/</span><span>Elevation profile</span></nav>
   <h1 class="h-display" style="margin: 18px 0 8px; font-size: clamp(34px, 4vw, 48px)">EBC elevation profile, day by day</h1>
-  <p style="margin: 0 0 28px; max-width: 720px; font-family: var(--serif); font-size: 19px; color: var(--muted)">Where you sleep each night on a classic 11-night route, how high the day hikes take you, and where the climb is faster than altitude guidelines recommend. Tap a day.</p>
+  <p style="margin: 0 0 20px; max-width: 760px; font-family: var(--serif); font-size: 19px; color: var(--muted)">Where you sleep each night, how high the day hikes take you, and where the climb is faster than altitude guidelines recommend: on the classic route, to the Gokyo Lakes, or through Gokyo and over Cho La to Base Camp. Tap a day.</p>
 
-  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 20px">
-    <div class="card" style="padding: 16px 20px"><div class="meta">Highest point</div><div class="num" style="font-weight: 800; font-size: 28px">{fmt(alt('kala-patthar'))} m</div><div class="meta">Kala Patthar</div></div>
-    <div class="card" style="padding: 16px 20px"><div class="meta">Highest night</div><div class="num" style="font-weight: 800; font-size: 28px">{fmt(alt('gorak-shep'))} m</div><div class="meta">Gorak Shep, day 8</div></div>
-    <div class="card" style="padding: 16px 20px"><div class="meta">Rest days</div><div class="num" style="font-weight: 800; font-size: 28px; color: var(--teal)">2</div><div class="meta">Namche and Dingboche</div></div>
-    <div class="card" style="padding: 16px 20px"><div class="meta">Days over +500 m</div><div class="num" style="font-weight: 800; font-size: 28px; color: var(--accent)">{overCount}</div><div class="meta">Sleep gain above guideline</div></div>
-  </div>
-
-  <div data-elev data-plan={DEFAULT} data-plans={JSON.stringify(plans)} data-summaries={JSON.stringify(Object.fromEntries(planIds.map((p) => [p, PLANS[p].summary])))}>
-    <div class="card" style="padding: 18px 20px; margin-bottom: 20px; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center">
-      <div style="flex: 1 1 300px; min-width: 0">
-        <div style="font-weight: 700; font-size: 17px">Days 8 and 9: Base Camp and Kala Patthar</div>
-        <p data-summary style="margin: 4px 0 0; font-family: var(--serif); font-size: 16px; line-height: 1.5; color: var(--muted)">{PLANS[DEFAULT].summary}</p>
-      </div>
-      <div role="group" aria-label="Plan for days 8 and 9" style="display: flex; flex-wrap: wrap; gap: 6px">
-        {planIds.map((p) => <button type="button" class:list={['btn', { 'btn-dark': p === DEFAULT }]} data-plan-btn={p} aria-pressed={p === DEFAULT ? 'true' : 'false'} style="font-size: 15px">{PLANS[p].label}</button>)}
-      </div>
+  <div data-routes>
+    <div role="group" aria-label="Route" style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 24px">
+      {views.map((v) => <button type="button" class:list={['btn', { 'btn-dark': v.id === DEFAULT }]} data-route-btn={v.id} aria-pressed={v.id === DEFAULT ? 'true' : 'false'} style="font-size: 15px">{v.label}</button>)}
     </div>
 
-    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch">
-      <div class="card" style="flex: 999 1 640px; min-width: 0; border-radius: 10px; padding: 20px 20px 12px">
+    {PROFILES.map((p) => {
+      const cards = p.cards[p.variant];
+      const X = (i: number) => +(60 + i * p.step).toFixed(1);
+      const hasPass = p.spikes.some((s) => s.kind === 'pass');
+      return (
+      <div data-route-view={p.id} hidden={p.id !== DEFAULT}>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 20px">
+          <div class="card" style="padding: 16px 20px"><div class="meta">Highest point</div><div class="num" style="font-weight: 800; font-size: 28px">{fmt(p.stats.high.alt)} m</div><div class="meta">{p.stats.high.name}</div></div>
+          <div class="card" style="padding: 16px 20px"><div class="meta">Highest night</div><div class="num" style="font-weight: 800; font-size: 28px">{fmt(p.stats.top.alt)} m</div><div class="meta">{p.stats.top.name}, day {p.stats.top.day}</div></div>
+          <div class="card" style="padding: 16px 20px"><div class="meta">Rest days</div><div class="num" style="font-weight: 800; font-size: 28px; color: var(--teal)">{p.stats.rests.length}</div><div class="meta">{list(p.stats.rests)}</div></div>
+          <div class="card" style="padding: 16px 20px"><div class="meta">Days over +500 m</div><div class="num" style="font-weight: 800; font-size: 28px; color: var(--accent)">{p.stats.overs}</div><div class="meta">Sleep gain above guideline</div></div>
+        </div>
+
+        <div data-elev data-plan={p.variant} data-sel={p.sel} data-step={p.step} data-plans={JSON.stringify(p.cards)} data-summaries={JSON.stringify(Object.fromEntries(p.variants.map((v) => [v.id, v.summary])))}>
+          {p.variants.length > 1 && (
+            <div class="card" style="padding: 18px 20px; margin-bottom: 20px; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center">
+              <div style="flex: 1 1 300px; min-width: 0">
+                <div style="font-weight: 700; font-size: 17px">Days 8 and 9: Base Camp and Kala Patthar</div>
+                <p data-summary style="margin: 4px 0 0; font-family: var(--serif); font-size: 16px; line-height: 1.5; color: var(--muted)">{p.variants.find((v) => v.id === p.variant)!.summary}</p>
+              </div>
+              <div role="group" aria-label="Plan for days 8 and 9" style="display: flex; flex-wrap: wrap; gap: 6px">
+                {p.variants.map((v) => <button type="button" class:list={['btn', { 'btn-dark': v.id === p.variant }]} data-plan-btn={v.id} aria-pressed={v.id === p.variant ? 'true' : 'false'} style="font-size: 15px">{v.label}</button>)}
+              </div>
+            </div>
+          )}
+
+          <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch">
+            <div class="card" style="flex: 999 1 640px; min-width: 0; border-radius: 10px; padding: 20px 20px 12px">
+              <div style="overflow-x: auto">
+                <svg viewBox="0 0 1000 320" role="img" aria-label={p.aria} style="display: block; width: 100%; min-width: 720px; height: auto; font-family: var(--sans); font-variant-numeric: tabular-nums">
+                  <rect data-sel x={+(X(p.sel) - p.step / 2).toFixed(1)} y="22" width={+p.step.toFixed(1)} height="262" fill="#0F2430" opacity="0.06" />
+                  <g stroke="#E3E9EB">{[2400, 3400, 4400, 5400].map((a) => <line x1="40" x2="960" y1={y(a)} y2={y(a)} />)}</g>
+                  <g fill="#7A8A92" font-size="11">{[2400, 3400, 4400, 5400].map((a) => <text x="36" y={y(a) + 4} text-anchor="end">{fmt(a)}</text>)}</g>
+                  <line x1="40" y1={y(3000)} x2="960" y2={y(3000)} stroke="#1C6E7D" stroke-dasharray="5 5" />
+                  <text x="956" y={y(3000) - 6} text-anchor="end" font-size="11" fill="#1C6E7D">Above 3,000 m: sleep at most 500 m higher each day</text>
+                  <path d={p.path} fill="none" stroke="#0F2430" stroke-width="2.5" stroke-linejoin="round" />
+                  {p.spikes.map((s) => (
+                    <g class={s.variant ? `p-${s.variant}` : undefined}>
+                      {s.kind === 'pass'
+                        ? <path d={`M${s.x},${s.from} L${s.x},${s.to}`} stroke={s.color} stroke-width="1.5" stroke-dasharray="1 3" stroke-linecap="round" />
+                        : <path d={`M${s.x},${s.from} L${s.x},${s.to}`} stroke={s.color} stroke-width="1.5" stroke-dasharray="3 3" />}
+                      {s.kind === 'pass'
+                        ? <path d={`M${s.x},${+(s.to - 6).toFixed(1)} L${+(s.x + 6).toFixed(1)},${+(s.to + 4.5).toFixed(1)} L${+(s.x - 6).toFixed(1)},${+(s.to + 4.5).toFixed(1)} Z`} fill={s.color} />
+                        : <circle cx={s.x} cy={s.to} r="5" fill={s.color} />}
+                      <text x={s.x + s.dx} y={s.to - (s.anchor === 'middle' ? 10 : 4)} font-size="11" fill={s.color} text-anchor={s.anchor}>{s.label}</text>
+                    </g>
+                  ))}
+                  {cards.map((c, i) => (
+                    <g>
+                      <circle data-dot={i} cx={X(i)} cy={y(p.sleeps[i])} r={i === p.sel ? 8 : 6} fill={c.over ? '#C2410C' : p.rest[i] ? '#1C6E7D' : '#FFFFFF'} stroke="#0F2430" stroke-width="2" />
+                      <text x={X(i)} y="304" font-size="11" fill="#4A5A63" text-anchor="middle">{p.shorts[i]}</text>
+                    </g>
+                  ))}
+                </svg>
+              </div>
+              <div role="group" aria-label="Choose a day" style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px">
+                {p.shorts.map((s, i) => <button type="button" class:list={['btn', { 'btn-dark': i === p.sel }]} data-day={i} aria-pressed={i === p.sel ? 'true' : 'false'} style={p.n > 12 ? 'min-width: 46px; padding: 0 8px; font-size: 14px; font-weight: 600; justify-content: center' : 'min-width: 52px; padding: 0 10px; font-size: 14px; font-weight: 600; justify-content: center'}>{s}</button>)}
+              </div>
+              <div class="meta" style="display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 14px">
+                <span><span aria-hidden="true" style="display: inline-block; width: 10px; height: 10px; border-radius: 5px; border: 2px solid #0F2430; vertical-align: -1px"></span> sleep altitude</span>
+                <span><span aria-hidden="true" style="display: inline-block; width: 10px; height: 10px; border-radius: 5px; background: #1C6E7D; vertical-align: -1px"></span> {p.id === 'classic' ? 'rest day, acclimatization hike' : 'rest day on the way up (no higher than the night before), acclimatization hike'}</span>
+                <span><span aria-hidden="true" style="display: inline-block; width: 10px; height: 10px; border-radius: 5px; background: #C2410C; vertical-align: -1px"></span> {p.id === 'classic' ? 'sleep gain over +500 m, EBC and Kala Patthar' : 'sleep gain over +500 m, points above 5,300 m'}</span>
+                <span><span aria-hidden="true" style="display: inline-block; width: 16px; border-top: 2px dashed #7A8A92; vertical-align: 3px"></span> day hike, back down to sleep</span>
+                {hasPass && <span><svg aria-hidden="true" width="12" height="11" viewBox="0 0 12 11" style="vertical-align: -1px"><path d="M6 0.5 L11.5 10 L0.5 10 Z" fill="#C2410C"/></svg> pass crossed on the way to the next night</span>}
+              </div>
+            </div>
+            <div aria-live="polite" style="flex: 1 1 300px; min-width: 0; background: #0F2430; color: #E8EEF0; border-radius: 10px; padding: 28px; display: flex; flex-direction: column; gap: 14px">
+              <div data-f="label" style="font-size: 15px; font-weight: 600; color: #F2894E">{cards[p.sel].label}</div>
+              <div data-f="title" style="font-weight: 800; font-size: 26px; line-height: 1.2; color: #FFFFFF">{cards[p.sel].title}</div>
+              <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+                <div><div style="font-size: 13px; color: #9FB3BC">Sleep at</div><div data-f="sleepTxt" class="num" style="font-weight: 800; font-size: 24px; color: #FFFFFF">{cards[p.sel].sleepTxt}</div></div>
+                <div><div style="font-size: 13px; color: #9FB3BC">Change</div><div data-f="change" class="num" style={`font-weight: 800; font-size: 24px; color: ${cards[p.sel].over ? '#F2894E' : '#FFFFFF'}`}>{cards[p.sel].change}</div></div>
+                <div data-wrap="high"><div style="font-size: 13px; color: #9FB3BC">Highest point today</div><div data-f="high" class="num" style="font-weight: 700; font-size: 16px; color: #FFFFFF">{cards[p.sel].high}</div></div>
+                <div data-wrap="time"><div style="font-size: 13px; color: #9FB3BC">Walking time</div><div data-f="time" class="num" style="font-weight: 700; font-size: 16px; color: #FFFFFF">{cards[p.sel].time}</div></div>
+              </div>
+              <p data-f="note" style="margin: 0; font-family: var(--serif); font-size: 17px; line-height: 1.55; color: #C9D6DB">{cards[p.sel].note}</p>
+              <div style="margin-top: auto; display: flex; flex-direction: column; gap: 8px; font-weight: 700; font-size: 15px">
+                <a href={p.id === 'classic' ? '/tools/acclimatization-planner/' : planLink(p.id)} style="color: #F2894E">{p.id === 'classic' ? 'Plan your own itinerary and check the pace' : 'Open this plan in the acclimatization planner'}</a>
+                <a href="/altitude-acclimatization-for-trekking-10-golden-rules/" style="color: #F2894E">Read the 10 acclimatization rules</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      );
+    })}
+
+    <div data-route-view="compare" hidden>
+      <div class="card" style="border-radius: 10px; padding: 20px 20px 12px; margin-bottom: 20px">
         <div style="overflow-x: auto">
-          <svg viewBox="0 0 1000 320" role="img" aria-label="Sleeping altitude and day hikes by day from Lukla to Kala Patthar and back" style="display: block; width: 100%; min-width: 720px; height: auto; font-family: var(--sans); font-variant-numeric: tabular-nums">
-            <rect data-sel x={X(sel) - 40} y="22" width="80" height="262" fill="#0F2430" opacity="0.06" />
+          <svg viewBox="0 0 1000 320" role="img" aria-label="Sleeping altitude by day on the three routes" style="display: block; width: 100%; min-width: 720px; height: auto; font-family: var(--sans); font-variant-numeric: tabular-nums">
             <g stroke="#E3E9EB">{[2400, 3400, 4400, 5400].map((a) => <line x1="40" x2="960" y1={y(a)} y2={y(a)} />)}</g>
             <g fill="#7A8A92" font-size="11">{[2400, 3400, 4400, 5400].map((a) => <text x="36" y={y(a) + 4} text-anchor="end">{fmt(a)}</text>)}</g>
-            <line x1="40" y1={y(3000)} x2="960" y2={y(3000)} stroke="#1C6E7D" stroke-dasharray="5 5" />
-            <text x="956" y={y(3000) - 6} text-anchor="end" font-size="11" fill="#1C6E7D">Above 3,000 m: sleep at most 500 m higher each day</text>
-            <path d={path} fill="none" stroke="#0F2430" stroke-width="2.5" stroke-linejoin="round" />
-            {spikes.map((s) => (
-              <g class={s.plan ? `p-${s.plan}` : undefined}>
-                <path d={`M${s.x},${s.from} L${s.x},${s.to}`} stroke={s.color} stroke-width="1.5" stroke-dasharray="3 3" />
-                <circle cx={s.x} cy={s.to} r="5" fill={s.color} />
-                <text x={s.x + s.dx} y={s.to - (s.anchor === 'middle' ? 10 : 4)} font-size="11" fill={s.color} text-anchor={s.anchor}>{s.label}</text>
-              </g>
-            ))}
-            {plans[DEFAULT].map((c, i) => (
-              <g>
-                <circle data-dot={i} cx={X(i)} cy={y(base[i].sleep)} r={i === sel ? 8 : 6} fill={c.over ? '#C2410C' : base[i].rest ? '#1C6E7D' : '#FFFFFF'} stroke="#0F2430" stroke-width="2" />
-                <text x={X(i)} y="304" font-size="11" fill="#4A5A63" text-anchor="middle">{base[i].short}</text>
-              </g>
-            ))}
+            <line x1="40" y1={y(3000)} x2="960" y2={y(3000)} stroke="#1C6E7D" stroke-dasharray="5 5" opacity="0.5" />
+            {COMPARE.map((c, k) => <path d={c.sleeps.map((s, i) => `${i ? 'L' : 'M'}${cx(i)},${cy(s, k)}`).join(' ')} fill="none" stroke={c.color} stroke-width={c.width} stroke-dasharray={c.dash || undefined} stroke-linejoin="round" />)}
+            {COMPARE.map((c, k) => c.sleeps.map((s, i) => <circle cx={cx(i)} cy={cy(s, k)} r="3.5" fill="#FFFFFF" stroke={c.color} stroke-width="2"><title>{`${c.name}, day ${i}: ${fmt(s)} m`}</title></circle>))}
+            {COMPARE.map((c, k) => { const l = labelAt(c, k); return <text x={l.x} y={l.y} font-size="12" font-weight="700" fill={c.color} text-anchor={l.anchor}>{c.name}</text>; })}
+            {Array.from({ length: maxDays }, (_, i) => <text x={cx(i)} y="304" font-size="11" fill="#4A5A63" text-anchor="middle">{`D${i}`}</text>)}
           </svg>
         </div>
-        <div role="group" aria-label="Choose a day" style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px">
-          {base.map((d, i) => <button type="button" class:list={['btn', { 'btn-dark': i === sel }]} data-day={i} aria-pressed={i === sel ? 'true' : 'false'} style="min-width: 52px; padding: 0 10px; font-size: 14px; font-weight: 600; justify-content: center">{d.short}</button>)}
-        </div>
-        <div class="meta" style="display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 14px">
-          <span><span aria-hidden="true" style="display: inline-block; width: 10px; height: 10px; border-radius: 5px; border: 2px solid #0F2430; vertical-align: -1px"></span> sleep altitude</span>
-          <span><span aria-hidden="true" style="display: inline-block; width: 10px; height: 10px; border-radius: 5px; background: #1C6E7D; vertical-align: -1px"></span> rest day, acclimatization hike</span>
-          <span><span aria-hidden="true" style="display: inline-block; width: 10px; height: 10px; border-radius: 5px; background: #C2410C; vertical-align: -1px"></span> sleep gain over +500 m, EBC and Kala Patthar</span>
-          <span><span aria-hidden="true" style="display: inline-block; width: 16px; border-top: 2px dashed #7A8A92; vertical-align: 3px"></span> day hike, back down to sleep</span>
+        <div class="meta" style="display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 12px">
+          {COMPARE.map((c) => <span><span aria-hidden="true" style={`display: inline-block; width: 22px; border-top: 2.5px ${c.dash ? 'dashed' : 'solid'} ${c.color}; vertical-align: 3px`}></span> {c.name}</span>)}
+          <span>Sleeping altitude each night; day hikes and passes are on each route's own profile. Where routes share the same stops, the lines are drawn 3 px apart.</span>
         </div>
       </div>
-      <div aria-live="polite" style="flex: 1 1 300px; min-width: 0; background: #0F2430; color: #E8EEF0; border-radius: 10px; padding: 28px; display: flex; flex-direction: column; gap: 14px">
-        <div data-f="label" style="font-size: 15px; font-weight: 600; color: #F2894E">{plans[DEFAULT][sel].label}</div>
-        <div data-f="title" style="font-weight: 800; font-size: 26px; line-height: 1.2; color: #FFFFFF">{plans[DEFAULT][sel].title}</div>
-        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
-          <div><div style="font-size: 13px; color: #9FB3BC">Sleep at</div><div data-f="sleepTxt" class="num" style="font-weight: 800; font-size: 24px; color: #FFFFFF">{plans[DEFAULT][sel].sleepTxt}</div></div>
-          <div><div style="font-size: 13px; color: #9FB3BC">Change</div><div data-f="change" class="num" style={`font-weight: 800; font-size: 24px; color: ${plans[DEFAULT][sel].over ? '#F2894E' : '#FFFFFF'}`}>{plans[DEFAULT][sel].change}</div></div>
-          <div data-wrap="high"><div style="font-size: 13px; color: #9FB3BC">Highest point today</div><div data-f="high" class="num" style="font-weight: 700; font-size: 16px; color: #FFFFFF">{plans[DEFAULT][sel].high}</div></div>
-          <div data-wrap="time"><div style="font-size: 13px; color: #9FB3BC">Walking time</div><div data-f="time" class="num" style="font-weight: 700; font-size: 16px; color: #FFFFFF">{plans[DEFAULT][sel].time}</div></div>
-        </div>
-        <p data-f="note" style="margin: 0; font-family: var(--serif); font-size: 17px; line-height: 1.55; color: #C9D6DB">{plans[DEFAULT][sel].note}</p>
-        <div style="margin-top: auto; display: flex; flex-direction: column; gap: 8px; font-weight: 700; font-size: 15px">
-          <a href="/tools/acclimatization-planner/" style="color: #F2894E">Plan your own itinerary and check the pace</a>
-          <a href="/altitude-acclimatization-for-trekking-10-golden-rules/" style="color: #F2894E">Read the 10 acclimatization rules</a>
-        </div>
+      <div class="card" style="border-radius: 10px; padding: 8px 12px; overflow-x: auto">
+        <table class="cmp-table">
+          <thead><tr><th scope="col">Route</th><th scope="col">Days</th><th scope="col">Highest night</th><th scope="col">Highest point</th><th scope="col">Rest days</th><th scope="col">Days over +500 m</th></tr></thead>
+          <tbody>
+            {PROFILES.map((p) => (
+              <tr>
+                <th scope="row" style="font-weight: 700"><a href={`#route=${p.id}`} data-route-link={p.id} style="text-decoration: underline">{p.button.replace(/, \d+ days$/, '')}</a></th>
+                <td class="num">{p.n}</td>
+                <td class="num">{p.stats.top.name}, {fmt(p.stats.top.alt)} m</td>
+                <td class="num">{p.stats.high.name}, {fmt(p.stats.high.alt)} m</td>
+                <td>{p.stats.rests.length}: {list(p.stats.rests)}</td>
+                <td class="num">{p.stats.overs}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </div>
   </div>
-  <p class="meta" style="margin-top: 20px; max-width: 900px">Altitudes are rounded; published figures differ by 20–100 m. Kala Patthar: GPS-measured summit {fmt(alt('kala-patthar'))} m; often listed as 5,545 m. Walking times are typical ranges from published itineraries and vary with fitness and weather. Guideline: CDC Yellow Book 2026. Last checked {LAST_CHECKED}. This is not medical advice.</p>
+  <p class="meta" style="margin-top: 20px; max-width: 900px">Altitudes are rounded; published figures differ by 20–100 m. Kala Patthar: GPS-measured summit {fmt(alt('kala-patthar'))} m; often listed as 5,545 m. Cho La: {fmt(alt('cho-la'))} m on OpenStreetMap and in the terrain data; often listed as 5,420 m. Walking times are typical ranges from published itineraries and vary with fitness and weather. Guideline: CDC Yellow Book 2026. Last checked {LAST_CHECKED}. This is not medical advice.</p>
 </div>
 <section class="wrap" style="padding-bottom: 80px">
   <h2 class="h-section" style="font-size: 28px; margin: 0 0 20px">More trek tools</h2>
   <ToolCards exclude="elevation-profile" />
 </section>
 <script>
-  const root = document.querySelector<HTMLElement>('[data-elev]');
-  if (root) {
+  // Each route view has its own day picker; the route buttons show one view at a time and keep it in the address.
+  for (const root of document.querySelectorAll<HTMLElement>('[data-elev]')) {
     const plans = JSON.parse(root.dataset.plans || '{}');
     const summaries = JSON.parse(root.dataset.summaries || '{}');
-    let plan = root.dataset.plan || 'ebc';
-    let day = 8;
+    const step = Number(root.dataset.step);
+    const first = Number(root.dataset.sel);
+    let plan = root.dataset.plan || 'base';
+    let day = first;
     const rect = root.querySelector<SVGRectElement>('[data-sel]');
     const render = () => {
       const c = plans[plan][day];
       root.dataset.plan = plan;
-      root.querySelector<HTMLElement>('[data-summary]')!.textContent = summaries[plan];
+      const sum = root.querySelector<HTMLElement>('[data-summary]');
+      if (sum && summaries[plan]) sum.textContent = summaries[plan];
       root.querySelectorAll<HTMLButtonElement>('[data-plan-btn]').forEach((b) => { const on = b.dataset.planBtn === plan; b.classList.toggle('btn-dark', on); b.setAttribute('aria-pressed', String(on)); });
       root.querySelectorAll<HTMLButtonElement>('[data-day]').forEach((b) => { const on = Number(b.dataset.day) === day; b.classList.toggle('btn-dark', on); b.setAttribute('aria-pressed', String(on)); });
       root.querySelectorAll<SVGCircleElement>('[data-dot]').forEach((d) => d.setAttribute('r', Number(d.dataset.dot) === day ? '8' : '6'));
-      rect?.setAttribute('x', String(60 + day * 80 - 40));
+      rect?.setAttribute('x', String(+(60 + day * step - step / 2).toFixed(1)));
       for (const k of ['label', 'title', 'sleepTxt', 'change', 'note', 'high', 'time']) {
         const el = root.querySelector<HTMLElement>(`[data-f="${k}"]`);
         if (el) el.textContent = c[k];
@@ -165,6 +208,26 @@ for (const p of planIds) for (const i of [8, 9]) {
     root.querySelectorAll<HTMLButtonElement>('[data-day]').forEach((b) => b.addEventListener('click', () => { day = Number(b.dataset.day); render(); }));
     root.querySelectorAll<HTMLButtonElement>('[data-plan-btn]').forEach((b) => b.addEventListener('click', () => { plan = b.dataset.planBtn!; if (day < 8 || day > 9) day = 8; render(); }));
     render();
+  }
+
+  const box = document.querySelector<HTMLElement>('[data-routes]');
+  if (box) {
+    const ids = [...box.querySelectorAll<HTMLElement>('[data-route-view]')].map((v) => v.dataset.routeView!);
+    const show = (id: string, save: boolean) => {
+      if (!ids.includes(id)) id = ids[0];
+      box.querySelectorAll<HTMLElement>('[data-route-view]').forEach((v) => { v.hidden = v.dataset.routeView !== id; });
+      box.querySelectorAll<HTMLButtonElement>('[data-route-btn]').forEach((b) => { const on = b.dataset.routeBtn === id; b.classList.toggle('btn-dark', on); b.setAttribute('aria-pressed', String(on)); });
+      if (save) history.replaceState(null, '', id === ids[0] ? location.pathname : `#route=${id}`);
+    };
+    const fromHash = () => location.hash.match(/route=([a-z-]+)/)?.[1] ?? ids[0];
+    box.addEventListener('click', (e) => {
+      const t = (e.target as HTMLElement).closest<HTMLElement>('[data-route-btn], [data-route-link]');
+      if (!t) return;
+      e.preventDefault();
+      show(t.dataset.routeBtn ?? t.dataset.routeLink!, true);
+    });
+    window.addEventListener('hashchange', () => show(fromHash(), false));
+    show(fromHash(), false);
   }
 </script>
 </Base>

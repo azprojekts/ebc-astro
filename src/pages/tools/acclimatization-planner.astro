@@ -2,8 +2,15 @@
 import Base from '../../layouts/Base.astro';
 import ToolCards from '../../components/ToolCards.astro';
 import { SITE_NAME } from '../../lib/site';
-import { evaluate, rowsHtml, chartHtml, checksHtml, headlineHtml, statsHtml, PRESETS, LAST_CHECKED } from '../../lib/planner';
-import { alt, fmt } from '../../lib/khumbu';
+import { evaluate, rowsHtml, chartHtml, checksHtml, headlineHtml, statsHtml, PRESETS, LAST_CHECKED, encode, routePlan } from '../../lib/planner';
+import { alt, fmt, stop } from '../../lib/khumbu';
+import routes from '../../data/khumbu/routes.json';
+
+// The route presets must be the plans in routes.json (single source); stop the build if they drift apart.
+for (const [preset, route] of [['classic', 'classic'], ['gokyo', 'gokyo'], ['chola', 'gokyo-cho-la-ebc']]) {
+  const want = routePlan(routes.find((r) => r.id === route)!.days, (id) => stop(id).code);
+  if (encode(PRESETS[preset].plan) !== want) throw new Error(`planner preset "${preset}" differs from routes.json "${route}": ${want}`);
+}
 
 // The page is built with the classic itinerary; the script re-renders from the same functions after every edit.
 const DEFAULT = 'classic';
@@ -62,7 +69,7 @@ const SOURCES = [
 <div class="wrap" style="padding-top: 40px; padding-bottom: 72px; font-family: var(--sans)">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/tools/">Tools</a><span aria-hidden="true">/</span><span>Acclimatization planner</span></nav>
   <h1 class="h-display" style="margin: 18px 0 8px; font-size: clamp(34px, 4vw, 48px)">EBC acclimatization planner</h1>
-  <p style="margin: 0 0 28px; max-width: 760px; font-family: var(--serif); font-size: 19px; color: var(--muted)">Choose where you sleep each night and which day hikes you take. The planner checks the climb against altitude guidelines from the CDC and the Wilderness Medical Society, and shows which nights need a rest day. Start from a typical itinerary and change it.</p>
+  <p style="margin: 0 0 28px; max-width: 760px; font-family: var(--serif); font-size: 19px; color: var(--muted)">Choose where you sleep each night and which day hikes you take. The planner checks the climb against altitude guidelines from the CDC and the Wilderness Medical Society, and shows which nights need a rest day. Start from a typical itinerary, on the classic trail or through the Gokyo valley and over Cho La, and change it.</p>
 
   <div data-planner>
     <div class="card pl-presets">
@@ -89,6 +96,7 @@ const SOURCES = [
         <span><span aria-hidden="true" style="display: inline-block; width: 10px; height: 10px; border-radius: 5px; background: #1C6E7D; vertical-align: -1px"></span> rest day on the way up</span>
         <span><span aria-hidden="true" style="display: inline-block; width: 10px; height: 10px; border-radius: 5px; background: #C2410C; vertical-align: -1px"></span> night that needs a look</span>
         <span><span aria-hidden="true" style="display: inline-block; width: 16px; border-top: 2px dashed #7A8A92; vertical-align: 3px"></span> day hike, back down to sleep</span>
+        <span><svg aria-hidden="true" width="12" height="11" viewBox="0 0 12 11" style="vertical-align: -1px"><path d="M6 0.5 L11.5 10 L0.5 10 Z" fill="#C2410C"/></svg> pass crossed on the way to the next night</span>
         <span><span aria-hidden="true" style="display: inline-block; width: 16px; border-top: 2px dashed #1C6E7D; vertical-align: 3px"></span> 3,000 m: above it, sleep at most 500 m higher each night</span>
       </div>
     </div>
@@ -120,7 +128,7 @@ const SOURCES = [
 
   <section style="margin-top: 44px; max-width: 760px">
     <h2 style="margin: 0 0 10px; font-weight: 800; font-size: 22px">How the checks work</h2>
-    <p style="margin: 0 0 14px; font-family: var(--serif); font-size: 17px; line-height: 1.6; color: var(--muted)">Guidelines measure the pace by where you sleep. Day hikes up to a viewpoint are the usual way to spend a rest day, so the planner draws them on the chart, but every check uses your sleeping altitude only. A rest day here means a night above 3,000 m that is no higher than the night before.</p>
+    <p style="margin: 0 0 14px; font-family: var(--serif); font-size: 17px; line-height: 1.6; color: var(--muted)">Guidelines measure the pace by where you sleep. Day hikes up to a viewpoint are the usual way to spend a rest day, so the planner draws them on the chart, but every check uses your sleeping altitude only. A rest day here means a night above 3,000 m that is no higher than the night before. A pass crossed between two nights, such as Cho La, counts towards the highest point of the trek but not towards the checks.</p>
     <p style="margin: 0 0 14px; font-family: var(--serif); font-size: 17px; line-height: 1.6; color: var(--muted)">Above 3,000 m, the advice is to sleep no more than 500 m higher each night. On the EBC trail that isn't always possible: the climb from Phakding or Monjo to Namche Bazaar is more than 500 m, and there is no village on the way up to break it. Where a bigger step can't be avoided, the guidelines ask for a rest day before or after it, which is why almost every itinerary spends two nights in Namche.</p>
     <p style="margin: 0 0 14px; font-family: var(--serif); font-size: 17px; line-height: 1.6; color: var(--muted)">The planner doesn't know your walking speed, the weather or your health. It checks altitude only, so make sure each day's stage is one you can walk. How you coped with altitude before is the best guide to how you will cope again; if you have had altitude sickness, talk to a doctor before the trip.</p>
     <ul class="meta" style="margin: 0; padding-left: 18px; line-height: 1.7">
