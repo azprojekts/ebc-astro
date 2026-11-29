@@ -6,15 +6,13 @@ import { Image, getImage } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import RouteMap from '../components/RouteMap.astro';
 import DayProfile from '../components/DayProfile.astro';
-import sources from '../data/khumbu/sources.json';
-import segments from '../data/khumbu/segments.json';
 import { stop, fmt, LAST_CHECKED } from '../lib/khumbu';
 import { passesBetween } from '../lib/khumbu-graph';
 import { dayLegs, dayMeasure, gpxHref, routeById, routeMeasure, walkHours, walkLegs, walkMeasure, walksAt, WALKS, type Measure } from '../lib/khumbu-tracks';
 import { routePlan } from '../lib/planner';
 import { routeLd } from '../lib/ld';
 import { AUTHOR_BIO_SHORT } from '../lib/site';
-import { PAGE, INTRO, DAYS, WALK_TEXT, CHO_LA, REVERSE, TEXT_SOURCES } from '../lib/route-text/gokyo-cho-la-ebc';
+import { PAGE, INTRO, DAYS, WALK_TEXT, CHO_LA, REVERSE } from '../lib/route-text/gokyo-cho-la-ebc';
 
 const r = routeById(PAGE.route);
 const photos = import.meta.glob<{ default: ImageMetadata }>('../content/posts/*/*.jpg', { eager: true });
@@ -63,15 +61,7 @@ const planLink = `/tools/acclimatization-planner/#plan=${routePlan(r.days, (s) =
 // walks from the two rest-day bases
 const bases = ['namche', 'gokyo'].map((id) => ({ id, walks: walksAt(id) }));
 
-// sources: the days, the segments walked, the walks and the text
-const segIds = new Set(fullLegs.map((l) => l.seg));
-const used = new Set<string>([
-  ...r.days.flatMap((d) => (d as { src?: string[] }).src ?? []),
-  ...segments.filter((g) => segIds.has(g.id)).flatMap((g) => (g as { src?: string[] }).src ?? []),
-  ...bases.flatMap((b) => b.walks.flatMap((x) => walkHours(x).src ?? [])),
-  ...TEXT_SOURCES, 'osm', 'copdem',
-]);
-const srcList = sources.filter((s) => used.has(s.id));
+// No list of sources and no links to other sites on the page (decision 38); the sources stay in the data files.
 
 const jsonLd = routeLd(Astro.site!, { path: `/${PAGE.slug}/`, title: PAGE.h1, description: PAGE.description, written: PAGE.written, image: coverUrl, hubName: 'Routes', hubPath: '/everest-region-trek-routes/' });
 ---
@@ -110,7 +100,7 @@ const jsonLd = routeLd(Astro.site!, { path: `/${PAGE.slug}/`, title: PAGE.h1, de
     </div>
 
     <nav class="rp-toc" aria-label="On this page">
-      <a href="#map">Map and profile</a><a href="#days">Day by day</a><a href="#walks">Walks from Namche and Gokyo</a><a href="#cho-la">Crossing Cho La safely</a><a href="#reverse">The other direction</a><a href="#sources">Sources</a>
+      <a href="#map">Map and profile</a><a href="#days">Day by day</a><a href="#walks">Walks from Namche and Gokyo</a><a href="#cho-la">Crossing Cho La safely</a><a href="#reverse">The other direction</a>
     </nav>
 
     <section id="map" class="rp-sec">
@@ -192,13 +182,7 @@ const jsonLd = routeLd(Astro.site!, { path: `/${PAGE.slug}/`, title: PAGE.h1, de
       <div class="prose" data-pagefind-body set:html={REVERSE} />
     </section>
 
-    <section id="sources" class="rp-sec">
-      <h2 class="rp-h2">Sources</h2>
-      <p class="rp-p">Distance, climb and the profiles are measured on OpenStreetMap trails with heights from the Copernicus GLO-30 terrain model, set to the altitudes used across this site. Walking times are published ranges and vary with fitness, weather and altitude. Checked {LAST_CHECKED}.</p>
-      <ul class="rp-src">
-        {srcList.map((s) => <li><a href={s.url} rel="noopener">{s.title}</a></li>)}
-      </ul>
-    </section>
+    <p class="rp-p rp-about">Distance, climb and the profiles are measured along the trails on the map, with heights set to the altitudes used across this site. Walking times are typical ranges and vary with fitness, weather and altitude. Checked {LAST_CHECKED}.</p>
 
     <div class="card" style="margin-top: 48px; padding: 24px; display: flex; gap: 18px; align-items: flex-start; font-family: var(--sans); line-height: 1.5; max-width: 760px">
       <div aria-hidden="true" style="flex: none; width: 56px; height: 56px; border-radius: 28px; background: var(--ink); color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 22px">A</div>
@@ -243,6 +227,5 @@ const jsonLd = routeLd(Astro.site!, { path: `/${PAGE.slug}/`, title: PAGE.h1, de
   .rp-walks { margin-top: 28px; }
   .rp-walk { padding: 18px 0 22px; border-top: 1px solid var(--line-soft); scroll-margin-top: 20px; }
   .rp-wh { font-family: var(--sans); font-weight: 700; font-size: 18px; margin: 0 0 10px; }
-  .rp-src { margin: 14px 0 0; padding-left: 20px; font-family: var(--sans); font-size: 14px; line-height: 1.5; color: var(--muted-2); }
-  .rp-src a { text-decoration: underline; color: inherit; }
+  .rp-about { margin-top: 56px; max-width: 760px; font-size: 15px; }
 </style>

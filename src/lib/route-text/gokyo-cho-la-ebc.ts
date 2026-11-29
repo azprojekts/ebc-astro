@@ -106,10 +106,10 @@ export const CHO_LA = `<p>Cho La is the reason this route takes judgement as wel
 <p><strong>Before you go up:</strong> ask the lodges in Thagnak (or Dzongla, the other way) about the state of the pass, and cross with other people. In 2026 the Khumbu's local municipality still lets you trek without a guide, although a national rule from 2023 says a guide is required, so check the current position. For Cho La a guide, or at least company, is the sensible choice.</p>
 <p><strong>On the day:</strong> start before six, so you are over the pass before the wind and cloud of the afternoon. Carry microspikes for the glacier, poles, warm gloves and enough water and food for the whole crossing. Turn back if the weather turns, and do not cross with any sign of altitude sickness: headache, nausea, unusual tiredness or breathlessness at rest mean going down, not up. More in <a href="/high-altitude-sickness/">high altitude sickness</a>.</p>`;
 
-export const REVERSE = `<p>The route works the other way round too: Lukla to Everest Base Camp on the classic trail, then from Lobuche to Dzongla, over Cho La to Thagnak and across the glacier to Gokyo, and back down the Gokyo valley. The guidebook gives Lobuche to Dzongla 2 to 3 hours, Dzongla over the pass to Thagnak 5 to 8, and Thagnak to Gokyo 2 to 4.</p>
+export const REVERSE = `<p>The route works the other way round too: Lukla to Everest Base Camp on the classic trail, then from Lobuche to Dzongla, over Cho La to Thagnak and across the glacier to Gokyo, and back down the Gokyo valley. Lobuche to Dzongla takes 2 to 3 hours, Dzongla over the pass to Thagnak 5 to 8, and Thagnak to Gokyo 2 to 4.</p>
 <p>EBC first means you reach the highest points sooner, so plan the acclimatization days on the Dingboche side with care, and it means going down the loose west side of the pass, which is harder on the knees and in the afternoon often wet with meltwater. Gokyo first suits most trekkers better; EBC first suits those who want Base Camp early in case the weather closes the pass later.</p>`;
 
-/** Sources for facts in the text above (the data files cite their own). */
+/** Sources for facts in the text above, for whoever updates it; not shown on the page (decision 38). */
 export const TEXT_SOURCES = [
   'weseektravel-gokyo-ebc', 'guidebook', 'halfway', 'wiki-chola', 'gigaplaces-ngozumpa', 'wiki-gokyolakes',
   'adventuremedic-ippg', 'geographical-yeti', 'ntb-hra', 'risingnepal-hra-2026', 'wiki-tengboche', 'marveltreks-namche',
