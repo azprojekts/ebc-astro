@@ -1,0 +1,66 @@
+[
+  {
+    "id": "classic",
+    "name": "Everest Base Camp and Kala Patthar",
+    "status": "live",
+    "note": "The 12-day plan used by the elevation profile and the planner's Classic preset (EBC on day 8, Kala Patthar at dawn on day 9). Day km and hours: We Seek Travel, Nov 2026.",
+    "days": [
+      { "stop": "lukla" },
+      { "stop": "phakding", "km": [8, 8], "hours": [3, 3], "src": ["weseektravel"] },
+      { "stop": "namche", "km": [11, 11], "hours": [6, 6], "src": ["weseektravel"] },
+      { "stop": "namche", "hikes": ["hotel-everest-view"], "km": [6, 6], "hours": [4, 4], "src": ["weseektravel"] },
+      { "stop": "tengboche", "km": [10, 10], "hours": [5, 5], "src": ["weseektravel"] },
+      { "stop": "dingboche", "km": [12, 12], "hours": [5, 5], "src": ["weseektravel"] },
+      { "stop": "dingboche", "hikes": ["nangkartshang"], "hours": [3, 4], "src": ["weseektravel"] },
+      { "stop": "lobuche", "km": [12, 12], "hours": [5, 5], "src": ["weseektravel"] },
+      { "stop": "gorak-shep", "hikes": ["ebc"], "km": [15, 15], "hours": [7, 8], "src": ["weseektravel"] },
+      { "stop": "pheriche", "hikes": ["kala-patthar"], "km": [16, 16], "hours": [7, 8], "src": ["weseektravel"] },
+      { "stop": "namche", "km": [15, 15], "hours": [6, 6], "src": ["weseektravel"] },
+      { "stop": "lukla", "km": [19, 19], "hours": [6, 7], "src": ["weseektravel"] }
+    ]
+  },
+  {
+    "id": "gokyo",
+    "name": "Gokyo Lakes and Gokyo Ri",
+    "status": "draft",
+    "note": "Draft for step 12.6: the 11-day minimum (The Longest Way Home) plus a second night at Machhermo (kimkim), so it has the same 12 days as the classic plan.",
+    "days": [
+      { "stop": "lukla" },
+      { "stop": "phakding", "km": [8, 8], "hours": [3, 4], "src": ["longestwayhome"] },
+      { "stop": "namche", "km": [11, 11], "hours": [5, 6], "src": ["longestwayhome"] },
+      { "stop": "namche", "hikes": ["hotel-everest-view"], "km": [6, 6], "hours": [3, 3], "src": ["longestwayhome"] },
+      { "stop": "dole", "km": [10, 10], "hours": [4, 5], "src": ["longestwayhome"] },
+      { "stop": "machhermo", "km": [5.3, 6], "hours": [4, 5], "src": ["longestwayhome", "asocialnomad"] },
+      { "stop": "machhermo", "src": ["kimkim"] },
+      { "stop": "gokyo", "hours": [5, 6], "src": ["longestwayhome", "ace"] },
+      { "stop": "gokyo", "hikes": ["gokyo-ri"], "km": [3.66, 3.66], "src": ["komoot-gokyori"] },
+      { "stop": "dole", "km": [15, 15], "hours": [5, 6], "src": ["longestwayhome"] },
+      { "stop": "namche", "km": [10, 10], "hours": [6, 7], "src": ["longestwayhome"] },
+      { "stop": "lukla", "km": [19, 19], "hours": [6, 7], "src": ["weseektravel"] }
+    ]
+  },
+  {
+    "id": "gokyo-cho-la-ebc",
+    "name": "Everest Base Camp via Gokyo and Cho La",
+    "status": "draft",
+    "direction": "gokyo-first",
+    "note": "Draft for step 12.7, Gokyo first and east over Cho La, the way Alberts walked it. Nights to be checked against his own trip.",
+    "days": [
+      { "stop": "lukla" },
+      { "stop": "phakding", "km": [8, 8], "hours": [3, 4], "src": ["longestwayhome"] },
+      { "stop": "namche", "km": [11, 11], "hours": [5, 6], "src": ["longestwayhome"] },
+      { "stop": "namche", "hikes": ["hotel-everest-view"], "km": [6, 6], "hours": [3, 3], "src": ["longestwayhome"] },
+      { "stop": "dole", "km": [10, 10], "hours": [4, 5], "src": ["longestwayhome"] },
+      { "stop": "machhermo", "km": [5.3, 6], "hours": [4, 5], "src": ["longestwayhome", "asocialnomad"] },
+      { "stop": "gokyo", "hours": [5, 6], "src": ["longestwayhome", "ace"] },
+      { "stop": "gokyo", "hikes": ["gokyo-ri"], "km": [3.66, 3.66], "src": ["komoot-gokyori"] },
+      { "stop": "thagnak", "km": [4.15, 5], "hours": [2, 5], "src": ["halfway", "himalayanpartner"] },
+      { "stop": "dzongla", "km": [9.4, 10], "hours": [5, 8], "src": ["halfway", "followalice", "himalayanpartner"] },
+      { "stop": "lobuche" },
+      { "stop": "gorak-shep", "hikes": ["ebc"], "km": [15, 15], "hours": [7, 8], "src": ["weseektravel"] },
+      { "stop": "pheriche", "hikes": ["kala-patthar"], "km": [16, 16], "hours": [7, 8], "src": ["weseektravel"] },
+      { "stop": "namche", "km": [15, 15], "hours": [6, 6], "src": ["weseektravel"] },
+      { "stop": "lukla", "km": [19, 19], "hours": [6, 7], "src": ["weseektravel"] }
+    ]
+  }
+]

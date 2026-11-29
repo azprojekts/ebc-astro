@@ -6,6 +6,7 @@ import PostList from '../components/PostList.astro';
 import ToolCards from '../components/ToolCards.astro';
 import { allPosts, inCategory, HUB_INFO, SITE_NAME, AUTHOR_BIO_SHORT } from '../lib/site';
 import { DAYS, PEAKS, LAST_CHECKED } from '../lib/route';
+import { alt, fmt } from '../lib/khumbu';
 import gorakShep from '../content/posts/internet-at-everest-base-camp/everest-gorak-shep.jpg';
 import gokyoLake from '../content/posts/best-pictures-from-gokyo-ri/from-gokyo-ri.jpg';
 import kalaPatthar1 from '../content/posts/best-pictures-from-kala-patthar/from-kala-patthar-1.jpg';
@@ -61,7 +62,7 @@ const labels = [
       <a class="link-accent" href="/tools/elevation-profile/">Open the interactive profile</a>
     </div>
     <div style="overflow-x: auto">
-      <svg viewBox="0 0 1200 250" role="img" aria-label="Elevation profile from Lukla 2,860 m to Kala Patthar 5,644 m over nine days" style="display: block; width: 100%; min-width: 860px; height: auto; font-family: var(--sans); font-variant-numeric: tabular-nums">
+      <svg viewBox="0 0 1200 250" role="img" aria-label={`Elevation profile from Lukla ${fmt(alt('lukla'))} m to Kala Patthar ${fmt(alt('kala-patthar'))} m over nine days`} style="display: block; width: 100%; min-width: 860px; height: auto; font-family: var(--sans); font-variant-numeric: tabular-nums">
         <g stroke="#E3E9EB">{[2400, 3400, 4400, 5400].map((a) => <line x1="40" x2="1160" y1={y(a)} y2={y(a)} />)}</g>
         <g fill="#7A8A92" font-size="11">{[2400, 3400, 4400, 5400].map((a) => <text x="1166" y={y(a) + 4}>{a.toLocaleString('en-US')}</text>)}</g>
         {ascent.filter((p) => p.rest).map((p) => <rect x={p.x - 62} y="20" width="124" height="180" fill="#1C6E7D" opacity="0.07" />)}
@@ -126,7 +127,7 @@ const labels = [
   </div>
   <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px">
     {[
-      { img: gokyoRi6, alt: 'View from Gokyo Ri', cap: 'From Gokyo Ri, 5,357 m', href: '/best-pictures-from-gokyo-ri/' },
+      { img: gokyoRi6, alt: 'View from Gokyo Ri', cap: `From Gokyo Ri, ${fmt(alt('gokyo-ri'))} m`, href: '/best-pictures-from-gokyo-ri/' },
       { img: lhotse, alt: 'Lhotse seen from Kala Patthar', cap: 'Lhotse from Kala Patthar', href: '/best-pictures-from-kala-patthar/' },
       { img: maniRimdu, alt: 'Mani Rimdu festival at Tengboche monastery', cap: 'Mani Rimdu festival at Tengboche', href: '/best-pictures-of-mani-rimdu-festival/' },
       { img: kalaPatthar2, alt: 'Peaks above the Khumbu valley from Kala Patthar', cap: 'The Khumbu valley from Kala Patthar', href: '/best-pictures-from-kala-patthar/' },

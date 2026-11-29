@@ -1,0 +1,21 @@
+[
+  { "id": "osm", "type": "map", "title": "OpenStreetMap (ele tags, coordinates)", "url": "https://www.openstreetmap.org/copyright", "checked": "2026-11-29" },
+  { "id": "copdem", "type": "dem", "title": "Copernicus GLO-30 DEM, tile N27E086 (sampled 29 Nov 2026)", "url": "https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM", "checked": "2026-11-29" },
+  { "id": "weseektravel", "type": "blog", "title": "We Seek Travel: Everest Base Camp trek itinerary (updated 11 Nov 2026)", "url": "https://www.weseektravel.com/everest-base-camp-trek-itinerary/", "checked": "2026-11-29" },
+  { "id": "magicalnepal", "type": "operator", "title": "Magical Nepal: EBC trek distance (Sep 2026)", "url": "https://www.magicalnepal.com/travel-guide/everest/everest-base-camp-trek-distance/", "checked": "2026-11-29" },
+  { "id": "longestwayhome", "type": "blog", "title": "The Longest Way Home: Gokyo Ri trek (updated 28 Sep 2026)", "url": "https://thelongestwayhome.com/travel-resources/trekking/gokyo-ri-trek.html", "checked": "2026-11-29" },
+  { "id": "projecthimalaya", "type": "operator", "title": "Project Himalaya (J. McGuinness): Everest Gokyo Lakes, 15 days", "url": "https://project-himalaya.com/nepal-trek-everest-gokyo-lakes-15-days.html", "checked": "2026-11-29" },
+  { "id": "kimkim", "type": "operator", "title": "kimkim: Gokyo Lakes trek", "url": "https://www.kimkim.com/c/gokyo-lakes-trek", "checked": "2026-11-29" },
+  { "id": "asocialnomad", "type": "blog", "title": "A Social Nomad: Dhole to Machhermo (updated 19 Mar 2026)", "url": "https://asocialnomad.com/nepal/dhole-to-machhermo/", "checked": "2026-11-29" },
+  { "id": "himalayanpartner", "type": "operator", "title": "Himalayan Partner: Gokyo, Cho La Pass and EBC trek (2026)", "url": "https://himalayanpartner.com/trip/gokyo-chola-pass-everest-base-camp-trek", "checked": "2026-11-29" },
+  { "id": "followalice", "type": "operator", "title": "Follow Alice: EBC and Gokyo Lakes trek route (9 Nov 2026)", "url": "https://followalice.com/knowledge/everest-base-camp-and-gokyo-lakes-trek-route", "checked": "2026-11-29" },
+  { "id": "ace", "type": "operator", "title": "Ace the Himalaya: Gokyo, Cho La and EBC trek (Sep 2026)", "url": "https://www.acethehimalaya.com/?p=52683", "checked": "2026-11-29" },
+  { "id": "lifehappens", "type": "blog", "title": "Life Happens Outdoors: Everest Base Camp via Gokyo Lakes (Oct 2026)", "url": "https://lifehappensoutdoors.com/everest-base-camp-via-gokyo-lakes/", "checked": "2026-11-29" },
+  { "id": "halfway", "type": "blog", "title": "Halfway Anywhere: Cho La (modified 6 Nov 2026)", "url": "https://www.halfwayanywhere.com/trails/three-passes-trek/cho-la", "checked": "2026-11-29" },
+  { "id": "guidebook", "type": "guidebook", "title": "Guidebook excerpt, ISBN 978-1-898481-72-0", "url": "https://www.freytagberndt.com/media/pcs-share/pdflb/9781898481720.pdf", "checked": "2026-11-29" },
+  { "id": "wiki-kalapatthar", "type": "wiki", "title": "Wikipedia: Kala Patthar (GPS 2006: 5,643 m; WAAS GPS 2008: 5,644.5 m)", "url": "https://en.wikipedia.org/wiki/Kala_Patthar", "checked": "2026-11-29" },
+  { "id": "wiki-chola", "type": "wiki", "title": "Wikipedia: Cho La (Nepal)", "url": "https://en.wikipedia.org/wiki/Cho_La_(Nepal)", "checked": "2026-11-29" },
+  { "id": "peakvisor-gokyori", "type": "map", "title": "PeakVisor: Gokyo Ri (5,357 m, prominence 58 m)", "url": "https://peakvisor.com/peak/gokyo-ri.html", "checked": "2026-11-29" },
+  { "id": "summitpost-gokyori", "type": "wiki", "title": "SummitPost: Gokyo Peak or Gokyo Ri", "url": "https://www.summitpost.org/gokyo-peak-or-gokyo-ri/151281", "checked": "2026-11-29" },
+  { "id": "komoot-gokyori", "type": "gps", "title": "komoot: Gokyo Ri loop from Gokyo (3.66 km, +570 m)", "url": "https://www.komoot.com/smarttour/27623959", "checked": "2026-11-29" }
+]

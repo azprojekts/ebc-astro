@@ -10,9 +10,9 @@
 // - UK NaTHNaC (TravelHealthPro): where a larger gain can't be avoided, rest before or after it, and keep the
 //   average over the ascent below 500 m a day.
 //
-// Altitudes: as in route.ts; the extra stops (Monjo, Khumjung, Deboche, Pangboche, Chhukung, Thukla) as most
-// 2026 itineraries list them. Published figures differ by 20–100 m.
-import { fmt, LAST_CHECKED } from './route';
+// Names and altitudes: src/data/khumbu/stops.json (via khumbu.ts), the same source as route.ts.
+// Stop ids below are the short codes used in "#plan=" links; they must not change.
+import { byCode, fmt, LAST_CHECKED } from './khumbu';
 
 export { fmt, LAST_CHECKED };
 
@@ -29,31 +29,21 @@ const STEP = 500;         // largest nightly gain in sleeping altitude above LIN
 const FIRST_NIGHT = 2750; // first night after arriving from low altitude
 const RUN = 4;            // this many nights higher in a row means no rest day in 3–4 days
 
-const one = (id: string, name: string, alt: number): Choice => ({ id, label: `${name}, ${fmt(alt)} m`, hikes: [{ name, alt }] });
-const EBC: Hike = { name: 'Everest Base Camp', alt: 5364 };
-const KP: Hike = { name: 'Kala Patthar', alt: 5644 };
+const hike = (code: string): Hike => { const s = byCode(code); return { name: s.name, alt: s.alt }; };
+const one = (code: string): Choice => { const h = hike(code); return { id: code, label: `${h.name}, ${fmt(h.alt)} m`, hikes: [h] }; };
+const EBC: Hike = hike('ebc');
+const KP: Hike = hike('kp');
 
 /** In trail order, Lukla to Gorak Shep. Pheriche and Dingboche sit in parallel valleys; Chhukung is a side valley. */
-export const STOPS: Stop[] = [
-  { id: 'lu', name: 'Lukla', alt: 2860 },
-  { id: 'ph', name: 'Phakding', alt: 2610 },
-  { id: 'mo', name: 'Monjo', alt: 2835 },
-  { id: 'na', name: 'Namche Bazaar', alt: 3440, choices: [one('hev', 'Hotel Everest View', 3880)] },
-  { id: 'kj', name: 'Khumjung', alt: 3790 },
-  { id: 'te', name: 'Tengboche', alt: 3860 },
-  { id: 'de', name: 'Deboche', alt: 3820 },
-  { id: 'pa', name: 'Pangboche', alt: 3985 },
-  { id: 'pr', name: 'Pheriche', alt: 4371 },
-  { id: 'di', name: 'Dingboche', alt: 4410, choices: [one('nk', 'Nangkartshang', 5083)] },
-  { id: 'ch', name: 'Chhukung', alt: 4730, choices: [one('cr', 'Chhukung Ri', 5550)] },
-  { id: 'tu', name: 'Thukla', alt: 4620 },
-  { id: 'lo', name: 'Lobuche', alt: 4940 },
-  { id: 'gs', name: 'Gorak Shep', alt: 5164, choices: [
-    { id: 'ebc', label: `Everest Base Camp, ${fmt(EBC.alt)} m`, hikes: [EBC] },
-    { id: 'kp', label: `Kala Patthar, ${fmt(KP.alt)} m`, hikes: [KP] },
-    { id: 'both', label: 'Base Camp and Kala Patthar', hikes: [EBC, KP] },
-  ] },
+const ORDER: [code: string, choices?: Choice[]][] = [
+  ['lu'], ['ph'], ['mo'], ['na', [one('hev')]], ['kj'], ['te'], ['de'], ['pa'], ['pr'],
+  ['di', [one('nk')]], ['ch', [one('cr')]], ['tu'], ['lo'],
+  ['gs', [one('ebc'), one('kp'), { id: 'both', label: 'Base Camp and Kala Patthar', hikes: [EBC, KP] }]],
 ];
+export const STOPS: Stop[] = ORDER.map(([code, choices]) => {
+  const s = byCode(code);
+  return { id: code, name: s.name, alt: s.alt, ...(choices ? { choices } : {}) };
+});
 const BY_ID: Record<string, Stop> = Object.fromEntries(STOPS.map((s) => [s.id, s]));
 
 /** Day hikes on offer: from where you woke up or from where you sleep (Kala Patthar at dawn, then down). */

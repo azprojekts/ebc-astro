@@ -3,6 +3,7 @@ import Base from '../../layouts/Base.astro';
 import ToolCards from '../../components/ToolCards.astro';
 import { SITE_NAME } from '../../lib/site';
 import { evaluate, rowsHtml, chartHtml, checksHtml, headlineHtml, statsHtml, PRESETS, LAST_CHECKED } from '../../lib/planner';
+import { alt, fmt } from '../../lib/khumbu';
 
 // The page is built with the classic itinerary; the script re-renders from the same functions after every edit.
 const DEFAULT = 'classic';
@@ -126,7 +127,7 @@ const SOURCES = [
       {SOURCES.map(([t, u]) => <li><a href={u} rel="nofollow noopener" style="text-decoration: underline">{t}</a></li>)}
     </ul>
   </section>
-  <p class="meta" style="margin-top: 20px; max-width: 900px">Altitudes are rounded; published figures differ by 20–100 m. Kala Patthar: GPS-measured summit 5,644 m; often listed as 5,545 m. Guidelines last checked {LAST_CHECKED}. This is not medical advice.</p>
+  <p class="meta" style="margin-top: 20px; max-width: 900px">Altitudes are rounded; published figures differ by 20–100 m. Kala Patthar: GPS-measured summit {fmt(alt('kala-patthar'))} m; often listed as 5,545 m. Guidelines last checked {LAST_CHECKED}. This is not medical advice.</p>
 </div>
 <section class="wrap" style="padding-bottom: 80px">
   <h2 class="h-section" style="font-size: 28px; margin: 0 0 20px">More trek tools</h2>
