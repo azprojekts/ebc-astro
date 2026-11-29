@@ -62,5 +62,29 @@
       { "stop": "namche", "km": [15, 15], "hours": [6, 6], "src": ["weseektravel"] },
       { "stop": "lukla", "km": [19, 19], "hours": [6, 7], "src": ["weseektravel"] }
     ]
+  },
+  {
+    "id": "author-trip",
+    "name": "Alberts's trip: Gokyo, Cho La and Kala Patthar",
+    "status": "draft",
+    "direction": "gokyo-first",
+    "start": "lukla",
+    "note": "The nights as Alberts recalled them on 29 Nov 2026 (no year tied to the trip, decision 21). Flew into Lukla and walked to Phakding the same day; no night at Gorak Shep and no visit to Base Camp.",
+    "days": [
+      { "stop": "phakding" },
+      { "stop": "namche" },
+      { "stop": "namche" },
+      { "stop": "khumjung" },
+      { "stop": "dole" },
+      { "stop": "machhermo" },
+      { "stop": "gokyo", "hikes": ["gokyo-ri"], "note": "One night in Gokyo; Gokyo Ri the same afternoon or the next morning (not recorded)." },
+      { "stop": "thagnak" },
+      { "stop": "dzongla", "via": ["cho-la"] },
+      { "stop": "lobuche" },
+      { "stop": "pheriche", "via": ["gorak-shep"], "hikes": ["kala-patthar"], "note": "Through Gorak Shep up to Kala Patthar, then down to Pheriche." },
+      { "stop": "dingboche" },
+      { "stop": "namche" },
+      { "stop": "lukla" }
+    ]
   }
 ]

@@ -13,6 +13,7 @@
   { "id": "dingboche--chhukung", "from": "dingboche", "to": "chhukung", "kind": "trail" },
   { "id": "dingboche--thukla", "from": "dingboche", "to": "thukla", "kind": "trail" },
   { "id": "pheriche--thukla", "from": "pheriche", "to": "thukla", "kind": "trail" },
+  { "id": "pheriche--dingboche", "from": "pheriche", "to": "dingboche", "kind": "trail", "note": "Over the low ridge between the two valleys." },
   { "id": "thukla--lobuche", "from": "thukla", "to": "lobuche", "kind": "trail", "note": "Over the memorial ridge above Thukla." },
   { "id": "lobuche--gorak-shep", "from": "lobuche", "to": "gorak-shep", "kind": "trail", "hours": [2, 4] },
 

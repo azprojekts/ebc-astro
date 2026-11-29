@@ -103,19 +103,25 @@ for (const s of stops) {
 for (const r of routes) {
   const w = `route ${r.id}`;
   if (!Array.isArray(r.days) || r.days.length < 2) { err(`${w}: needs days`); continue; }
-  if (r.days[0].stop !== r.days[r.days.length - 1].stop) err(`${w}: does not end where it starts`);
+  const start = r.start ?? r.days[0].stop;
+  if (r.start && !STOP.has(r.start)) err(`${w}: unknown start "${r.start}"`);
+  if (start !== r.days[r.days.length - 1].stop) err(`${w}: does not end where it starts`);
   r.days.forEach((d, i) => {
     const wd = `${w} day ${i}`;
     if (!STOP.has(d.stop)) { err(`${wd}: unknown stop "${d.stop}"`); return; }
     range(d.km, wd); range(d.hours, wd); srcOk(d.src, wd);
-    const prev = i ? r.days[i - 1].stop : null;
+    for (const v of d.via ?? []) if (!STOP.has(v)) err(`${wd}: unknown via "${v}"`);
+    const prev = i ? r.days[i - 1].stop : r.start && r.start !== d.stop ? r.start : null;
     if (prev && STOP.has(prev)) {
-      const n = hops(prev, d.stop);
-      if (n > MAX_HOPS) err(`${wd}: ${prev} to ${d.stop} is ${n === Infinity ? 'not connected' : `${n} segments`}, more than a day (${MAX_HOPS})`);
+      const legs = [prev, ...(d.via ?? []).filter((v) => STOP.has(v)), d.stop];
+      let n = 0;
+      for (let k = 1; k < legs.length; k++) n += hops(legs[k - 1], legs[k]);
+      if (n > MAX_HOPS) err(`${wd}: ${legs.join(' to ')} is ${n === Infinity ? 'not connected' : `${n} segments`}, more than a day (${MAX_HOPS})`);
     }
+    const from = [prev, ...(d.via ?? []), d.stop].filter(Boolean);
     for (const h of d.hikes ?? []) {
       if (!STOP.has(h)) { err(`${wd}: unknown hike "${h}"`); continue; }
-      if (!hikes.has(`${d.stop}>${h}`) && !(prev && hikes.has(`${prev}>${h}`))) err(`${wd}: ${h} is not a day hike from ${prev && prev !== d.stop ? `${prev} or ` : ''}${d.stop}`);
+      if (!from.some((f) => hikes.has(`${f}>${h}`))) err(`${wd}: ${h} is not a day hike from ${[...new Set(from)].join(', ')}`);
     }
   });
 }

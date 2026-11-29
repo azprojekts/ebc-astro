@@ -95,10 +95,13 @@ const routes = defineCollection({
     name: z.string(),
     status: z.enum(['live', 'draft']),
     direction: z.string().optional(),
+    start: reference('stops').optional(), // where day 0 begins, if not where day 0 ends (e.g. land at Lukla, sleep in Phakding)
     note: z.string().optional(),
     days: z.array(z.object({
       stop: reference('stops'),
+      via: z.array(reference('stops')).optional(), // places passed on the way that matter (a pass, or the start of a day hike)
       hikes: z.array(reference('stops')).optional(),
+      note: z.string().optional(),
       km: range.optional(),
       hours: range.optional(),
       src: srcList,

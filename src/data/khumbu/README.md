@@ -8,7 +8,7 @@ planner) and, from step 12.4, by the route pages, maps, GPX files and structured
 | `stops.json` | Villages, viewpoints, summits and passes: `id`, planner `code`, name, `alt` (the value the site shows) and coordinates. Kept small: the planner loads it in the browser |
 | `evidence.json` | Why each `alt` is what it is, same ids: OSM element and `ele`, DEM sample, every published altitude with its sources, `note` and `review` |
 | `segments.json` | Trail links between stops (`trail`, `glacier`, `pass`) and day hikes (`hike`); km and hours only where a source gives that exact stretch |
-| `routes.json` | Day-by-day plans (`classic` is live; `gokyo` and `gokyo-cho-la-ebc` are drafts), with published km and hours per day |
+| `routes.json` | Day-by-day plans (`classic` is live; `gokyo`, `gokyo-cho-la-ebc` and Alberts's own `author-trip` are drafts), with published km and hours per day. `start` is where day 0 begins if it ends elsewhere; `via` lists places passed on the way (a pass, the start of a day hike) |
 | `sources.json` | Every source referenced above, with URL and check date |
 
 Rules:
