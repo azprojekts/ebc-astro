@@ -12,6 +12,7 @@ planner) and, from step 12.4, by the route pages, maps, GPX files and structured
 | `sources.json` | Every source referenced above, with URL and check date |
 | `pages.json` | Route pages and the existing pages they sit next to: slug, status, parent (breadcrumb) and the search queries each page owns. A query may belong to one page only; a planned slug may not be taken by a post, category, tool, redirect or `public/` folder |
 | `tracks.json` | The walked line of every segment (OSM nodes with DEM heights, simplified to 4 m), its length and its climb and descent. Made by `scripts/build_tracks.py`; used at build time only (route map, GPX, day distances), never in the browser |
+| `day-walks.json` | Walks from a base and back the same day: acclimatization hikes and rest-day walks (`walk` = the stops in order, `back` = return the same way). Hours from the walk or, for a single hike, from its segment. Used by the route pages |
 | `map.json` | Extent and size of the map image `src/assets/khumbu-map.webp` and the peaks labelled on it. Made by `scripts/build_map.py` |
 | `tag-targets.json` | Route-related tags: the 301 target used when tag pages close (Ahrefs step 10, `interim`) and the route page that replaces it in step 12.10 (`final`, the same `_redirects` line edited, never a second hop) |
 
@@ -22,6 +23,7 @@ Rules:
 - Planner codes (`code`) appear in shared `#plan=` links. Never change an existing code.
 - The DEM is sampled with `scripts/dem_sample.py` (the tile itself is not in the repo).
 - Each line in `tracks.json` must start and end within 250 m of its segment's stops, in the segment's direction.
+- Lines are anchored to the stops' altitudes at both ends (`anchor` = metres added at each end), so climb and descent always cover the difference between the two stops.
 
 Rebuilding the lines and the map (only when trails, stops or segments change; inputs are not in the repo):
 1. OSM extract: run `scripts/khumbu.overpassql` on an Overpass server, save the JSON.
