@@ -1,0 +1,17 @@
+[
+  { "tag": "gokyo-trek", "interim": "best-pictures-from-gokyo-ri", "final": "gokyo-lakes-trek", "note": "5 posts across 3 hubs; the Ahrefs step 10 'most posts' rule would pick the food hub, so the Gokyo Ri gallery is the interim target" },
+  { "tag": "gokyo-ri", "interim": "best-pictures-from-gokyo-ri", "final": "gokyo-lakes-trek" },
+  { "tag": "gokyo", "interim": "best-pictures-from-gokyo-ri", "final": "gokyo-lakes-trek" },
+  { "tag": "machermo", "interim": "altitude-acclimatization-for-trekking-10-golden-rules", "final": "gokyo-lakes-trek" },
+  { "tag": "renjo-la-pass", "interim": "best-pictures-from-gokyo-ri", "final": "gokyo-lakes-trek", "note": "Renjo La is the Gokyo route's exit variant" },
+  { "tag": "cho-la-pass", "interim": "best-pictures-from-gokyo-ri", "final": "everest-base-camp-via-gokyo-and-cho-la" },
+  { "tag": "khumbu", "interim": "everest-base-camp-trek", "final": "everest-region-trek-routes" },
+  { "tag": "khumbu-nepal", "interim": "everest-trekking-starts-in-lukla", "final": "everest-region-trek-routes" },
+  { "tag": "dingboche", "interim": "altitude-acclimatization-for-trekking-10-golden-rules", "final": "everest-base-camp-trek" },
+  { "tag": "pheriche", "interim": "altitude-acclimatization-for-trekking-10-golden-rules", "final": "everest-base-camp-trek" },
+  { "tag": "khumjung", "interim": "altitude-acclimatization-for-trekking-10-golden-rules", "final": "everest-base-camp-trek" },
+  { "tag": "lobuche", "interim": "everest-trekking-starts-in-lukla", "final": "everest-base-camp-trek" },
+  { "tag": "gorak-shep", "interim": "best-pictures-from-kala-patthar", "final": "everest-base-camp-trek" },
+  { "tag": "kala-patthar", "interim": "best-pictures-from-kala-patthar", "final": "everest-base-camp-trek" },
+  { "tag": "kala-pathar", "interim": "best-pictures-from-kala-patthar", "final": "everest-base-camp-trek", "note": "its only post is the drinking-water article; the Kala Patthar gallery is the closer interim target" }
+]

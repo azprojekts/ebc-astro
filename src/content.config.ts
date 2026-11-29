@@ -24,6 +24,8 @@ const posts = defineCollection({
       tags: z.array(z.string()).default([]),
       // banner above the article: archived = "written in 20xx", medical = stronger health notice, none = off
       notice: z.enum(['archived', 'medical', 'none']).default('archived'),
+      // Khumbu routes the post belongs to (src/data/khumbu/routes.json ids); used by route pages and Related from step 12.10
+      routes: z.array(reference('routes')).optional(),
       cover: image().optional(),
       legacy: z.object({ wpId: z.number() }),
       draft: z.boolean().default(false),

@@ -2,7 +2,7 @@
 // Runs before `astro build`; any error stops the build. Review notes are printed, not fatal.
 // A stop with "accepted" in evidence.json keeps a DEM difference over 50 m on purpose (still within ±150 m).
 //   node scripts/check-khumbu.mjs
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 
 const dir = new URL('../src/data/khumbu/', import.meta.url);
 const load = (f) => JSON.parse(readFileSync(new URL(f, dir), 'utf8'));
@@ -11,6 +11,7 @@ const evidence = load('evidence.json');
 const segments = load('segments.json');
 const routes = load('routes.json');
 const sources = load('sources.json');
+const pages = load('pages.json');
 
 const DEM_MAX = 150; // canonical altitude must be within this of the DEM sample
 const DEM_NOTE = 50; // larger differences are listed for review
@@ -126,6 +127,61 @@ for (const r of routes) {
   });
 }
 
+// ---------- pages (src/data/khumbu/pages.json): one URL per search intent ----------
+const repo = new URL('../', import.meta.url);
+const read = (f) => readFileSync(new URL(f, repo), 'utf8');
+const postSlugs = new Set(readdirSync(new URL('src/content/posts/', repo)));
+const legacy = JSON.parse(read('src/data/legacy.json'));
+const catSlugs = new Set(legacy.categories.map((c) => c.slug));
+const toolSlugs = new Set(readdirSync(new URL('src/pages/tools/', repo)).map((f) => `tools/${f.replace(/\.astro$/, '')}`));
+const redirectSources = new Set(read('public/_redirects').split('\n').filter((l) => l.trim() && !l.startsWith('#'))
+  .map((l) => l.split(/\s+/)[0].replace(/^\/|\/$/g, '')));
+const ROUTE = new Set(routes.map((r) => r.id));
+const PAGE = new Map(pages.map((p) => [p.id, p]));
+unique(pages, 'id', 'pages');
+unique(pages, 'slug', 'pages');
+const queryOwner = new Map();
+for (const p of pages) {
+  const w = `page ${p.id}`;
+  const exists = postSlugs.has(p.slug) || catSlugs.has(p.slug) || toolSlugs.has(p.slug);
+  if (p.status === 'existing' && !exists) err(`${w}: /${p.slug}/ is marked existing but no post, hub or tool has that slug`);
+  if (p.status === 'planned') {
+    if (exists) err(`${w}: /${p.slug}/ is already taken by a post, category or tool`);
+    if (redirectSources.has(p.slug)) err(`${w}: /${p.slug}/ is a redirect source in public/_redirects`);
+    if (existsSync(new URL(`public/${p.slug}`, repo))) err(`${w}: public/${p.slug} exists`);
+  }
+  if (p.route && !ROUTE.has(p.route)) err(`${w}: unknown route "${p.route}"`);
+  if (p.parent && !PAGE.has(p.parent)) err(`${w}: unknown parent "${p.parent}"`);
+  for (const q of p.queries ?? []) {
+    const k = q.trim().toLowerCase();
+    if (queryOwner.has(k)) err(`${w}: query "${q}" already belongs to page ${queryOwner.get(k)}`);
+    queryOwner.set(k, p.id);
+  }
+}
+// posts may list the routes they belong to (frontmatter "routes"); only routes with a page count
+const pageRoutes = new Set(pages.filter((p) => p.route).map((p) => p.route));
+for (const slug of postSlugs) {
+  const fm = read(`src/content/posts/${slug}/index.md`).split('---')[1] ?? '';
+  const m = fm.match(/^routes:\n((?:- .*\n)+)/m);
+  for (const id of m ? m[1].split('\n').filter(Boolean).map((l) => l.slice(2).trim()) : []) {
+    if (!pageRoutes.has(id)) err(`post ${slug}: routes lists "${id}", which has no page in pages.json`);
+  }
+}
+
+// ---------- tag redirect plan (tag-targets.json): Ahrefs step 10 interim target, step 12.10 final target ----------
+const tagTargets = load('tag-targets.json');
+const tagSlugs = new Set(legacy.tags.map((t) => t.slug));
+const pageSlugs = new Set(pages.map((p) => p.slug));
+unique(tagTargets, 'tag', 'tag-targets');
+for (const t of tagTargets) {
+  const w = `tag-targets ${t.tag}`;
+  if (!tagSlugs.has(t.tag)) err(`${w}: no such tag in legacy.json`);
+  if (!(postSlugs.has(t.interim) || catSlugs.has(t.interim))) err(`${w}: interim /${t.interim}/ is not an existing post or hub`);
+  if (!(pageSlugs.has(t.final) || postSlugs.has(t.final))) err(`${w}: final /${t.final}/ is not in pages.json or an existing post`);
+  for (const x of [t.interim, t.final]) if (redirectSources.has(x)) err(`${w}: /${x}/ is itself redirected, which would make a chain`);
+  if (t.interim === t.final) notes.push(`${w}: interim and final are the same, no need to list it`);
+}
+
 if (notes.length) {
   console.log(`khumbu data: ${notes.length} altitude note(s) for review`);
   for (const n of notes) console.log(`  - ${n}`);
@@ -135,4 +191,4 @@ if (errors.length) {
   for (const e of errors) console.error(`  x ${e}`);
   process.exit(1);
 }
-console.log(`khumbu data: OK (${stops.length} stops, ${segments.length} segments, ${routes.length} routes, ${sources.length} sources)`);
+console.log(`khumbu data: OK (${stops.length} stops, ${segments.length} segments, ${routes.length} routes, ${pages.length} pages, ${tagTargets.length} tag targets, ${sources.length} sources)`);

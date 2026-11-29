@@ -10,6 +10,8 @@ planner) and, from step 12.4, by the route pages, maps, GPX files and structured
 | `segments.json` | Trail links between stops (`trail`, `glacier`, `pass`) and day hikes (`hike`); km and hours only where a source gives that exact stretch |
 | `routes.json` | Day-by-day plans (`classic` is live; `gokyo`, `gokyo-cho-la-ebc` and Alberts's own `author-trip` are drafts), with published km and hours per day. `start` is where day 0 begins if it ends elsewhere; `via` lists places passed on the way (a pass, the start of a day hike) |
 | `sources.json` | Every source referenced above, with URL and check date |
+| `pages.json` | Route pages and the existing pages they sit next to: slug, status, parent (breadcrumb) and the search queries each page owns. A query may belong to one page only; a planned slug may not be taken by a post, category, tool, redirect or `public/` folder |
+| `tag-targets.json` | Route-related tags: the 301 target used when tag pages close (Ahrefs step 10, `interim`) and the route page that replaces it in step 12.10 (`final`, the same `_redirects` line edited, never a second hop) |
 
 Rules:
 - `alt` must be within ±150 m of the DEM sample, every reference must exist, and each day must be reachable

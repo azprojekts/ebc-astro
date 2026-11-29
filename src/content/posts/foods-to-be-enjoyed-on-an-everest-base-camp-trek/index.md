@@ -6,6 +6,10 @@ updatedDate: '2014-09-30'
 type: post
 layout: article
 hub: trekking-food
+routes:
+- classic
+- gokyo
+- gokyo-cho-la-ebc
 categories:
 - annapurna-trekking
 - trekking-basics

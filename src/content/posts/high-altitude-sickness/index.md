@@ -6,6 +6,10 @@ updatedDate: '2011-12-18'
 type: post
 layout: article
 hub: altitude-sickness
+routes:
+- classic
+- gokyo
+- gokyo-cho-la-ebc
 categories:
 - altitude-sickness
 - everest-base-camp-trek
