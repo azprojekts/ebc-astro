@@ -29,11 +29,13 @@
   { "id": "cho-la--dzongla", "from": "cho-la", "to": "dzongla", "kind": "pass", "osm": ["way/155533040"], "note": "The east side: a small glacier, then a rocky descent towards Dzongla." },
   { "id": "dzongla--lobuche", "from": "dzongla", "to": "lobuche", "kind": "trail" },
 
-  { "id": "hike:namche--hotel-everest-view", "from": "namche", "to": "hotel-everest-view", "kind": "hike" },
+  {"id": "hike:namche--hotel-everest-view", "from": "namche", "to": "hotel-everest-view", "kind": "hike", "hours": [3, 4], "src": ["marveltreks-namche"]},
   { "id": "hike:khumjung--hotel-everest-view", "from": "khumjung", "to": "hotel-everest-view", "kind": "hike" },
   { "id": "hike:dingboche--nangkartshang", "from": "dingboche", "to": "nangkartshang", "kind": "hike", "hours": [3, 4], "src": ["weseektravel", "magicalnepal"] },
   { "id": "hike:chhukung--chhukung-ri", "from": "chhukung", "to": "chhukung-ri", "kind": "hike" },
   { "id": "hike:gorak-shep--ebc", "from": "gorak-shep", "to": "ebc", "kind": "hike", "hours": [4, 5] },
   { "id": "hike:gorak-shep--kala-patthar", "from": "gorak-shep", "to": "kala-patthar", "kind": "hike", "hours": [3, 4] },
-  { "id": "hike:gokyo--gokyo-ri", "from": "gokyo", "to": "gokyo-ri", "kind": "hike", "km": [3.66, 3.66], "src": ["komoot-gokyori"], "note": "GPS loop from a Gokyo lodge: 3.66 km, +570 m, 2 h 46 min moving." }
+  {"id": "hike:gokyo--gokyo-ri", "from": "gokyo", "to": "gokyo-ri", "kind": "hike", "km": [3.66, 3.66], "src": ["komoot-gokyori", "weseektravel-gokyo-ebc", "triptins-gokyori"], "note": "GPS loop from a Gokyo lodge: 3.66 km, +570 m, 2 h 46 min moving.", "hours": [3, 5]},
+  {"id": "hike:gokyo--fourth-lake", "from": "gokyo", "to": "fourth-lake", "kind": "hike", "hours": [3, 3], "src": ["honeyguide-lakes"], "note": "North along the Ngozumpa Glacier's lateral moraine, past small lakes, to the fourth lake."},
+  {"id": "hike:fourth-lake--fifth-lake", "from": "fourth-lake", "to": "fifth-lake", "kind": "hike", "note": "On up the valley to the fifth lake; Scoundrel's Viewpoint is on the moraine crest east of it."}
 ]

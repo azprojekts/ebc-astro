@@ -186,26 +186,34 @@ def main():
         pts = [pos[n] for n in path]
         dense = resample(pts) if len(pts) > 1 else pts
         eles = smooth([dem(lon, lat) for lon, lat in dense])
+        cum = np.concatenate([[0.0], np.cumsum([dist(a, b) for a, b in zip(pts, pts[1:])])])
+        km = cum[-1] / 1000
+        at = np.minimum(np.arange(len(dense)) * STEP_M, cum[-1])
+        # Anchor the profile to the site's altitudes (stops.json). The DEM differs at a few stops: Everest Base
+        # Camp lies on moving glacier ice (DEM about 105 m lower), Pheriche keeps its published 4,371 m (decision
+        # D-R3, DEM 4,254 m). A straight correction from one end to the other makes every line start and end at
+        # the altitudes shown everywhere else, so the climb is never less than the difference between them.
+        d0 = stops[g['from']]['alt'] - eles[0]
+        d1 = stops[g['to']]['alt'] - eles[-1]
+        eles = eles + d0 + (d1 - d0) * (at / (at[-1] or 1))
         up, down = climb(eles)
         # The line keeps the OSM nodes (resampling would cut the corners of zigzags: about 3 % shorter), with
         # heights read off the smoothed profile at each node's distance along the way, so a GPS app that sums
         # the climb from the GPX gets close to the figure here.
-        cum = np.concatenate([[0.0], np.cumsum([dist(a, b) for a, b in zip(pts, pts[1:])])])
-        km = cum[-1] / 1000
-        at = np.minimum(np.arange(len(dense)) * STEP_M, cum[-1])
         node_e = np.interp(cum, at, eles)
         line = simplify([(lon, lat, e) for (lon, lat), e in zip(pts, node_e)], SIMPLIFY_M)
         out[g['id']] = {
             'km': round(km, 2), 'up': round(up), 'down': round(down), 'approx': bool(g.get('approx')),
+            'anchor': [round(d0), round(d1)],
             'line': [[round(lon, 5), round(lat, 5), round(e)] for lon, lat, e in line],
         }
-        print(f"{g['id']:38} {km:6.2f} km  +{up:5.0f} -{down:5.0f}  pts {len(line):4}")
+        print(f"{g['id']:38} {km:6.2f} km  +{up:5.0f} -{down:5.0f}  pts {len(line):4}  anchor {d0:+4.0f} {d1:+4.0f}")
     far = {k: round(v) for k, v in gap.items() if v > 150}
     if far:
         print('stops snapped more than 150 m from their OSM point:', far)
     doc = {
         'generated': osm.get('osm3s', {}).get('timestamp_osm_base', ''),
-        'method': f'OSM trail graph, least effort by Naismith ({CLIMB_W} m per m of climb); DEM GLO-30 every {STEP_M} m, smoothed over {SMOOTH} samples, {HYST} m hysteresis; OSM nodes kept, line simplified to {SIMPLIFY_M} m',
+        'method': f'OSM trail graph, least effort by Naismith ({CLIMB_W} m per m of climb); DEM GLO-30 every {STEP_M} m, smoothed over {SMOOTH} samples, anchored to the stop altitudes at both ends, {HYST} m hysteresis; OSM nodes kept, line simplified to {SIMPLIFY_M} m',
         'attribution': ['© OpenStreetMap contributors, ODbL', 'Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018'],
         'segments': out,
     }

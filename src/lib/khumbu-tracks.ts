@@ -7,6 +7,7 @@ import segments from '../data/khumbu/segments.json';
 import routes from '../data/khumbu/routes.json';
 import map from '../data/khumbu/map.json';
 import pages from '../data/khumbu/pages.json';
+import walksData from '../data/khumbu/day-walks.json';
 import { pathBetween, passesBetween } from './khumbu-graph';
 import { stop } from './khumbu';
 
@@ -18,6 +19,7 @@ export interface Leg { seg: string; rev: boolean; hike: boolean; approx: boolean
 
 const TRACKS = tracks.segments as unknown as Record<string, Track>;
 const ENDS = new Map<string, { seg: string; rev: boolean }>();
+const SEG_BY_ID = new Map(segments.map((g) => [g.id, g]));
 const HIKES = new Map<string, string>();
 for (const g of segments) {
   if (!TRACKS[g.id]) throw new Error(`tracks.json has no line for segment "${g.id}"; rerun scripts/build_tracks.py`);
@@ -142,6 +144,66 @@ export function routeStops(r: Route): { nights: string[]; tops: string[] } {
     for (const h of (d as { hikes?: string[] }).hikes ?? []) tops.add(h);
   });
   return { nights, tops: [...tops] };
+}
+
+// ---------- day walks (day-walks.json): acclimatization hikes and rest-day walks ----------
+export interface DayWalk { id: string; at: string; name: string; walk: string[]; back?: boolean; hours?: number[]; src?: string[] }
+export const WALKS = walksData as DayWalk[];
+const HIKE_BY_ENDS = new Map(segments.filter((g) => g.kind === 'hike').map((g) => [`${g.from}|${g.to}`, g]));
+
+/** Legs of a day walk: each step is a hike segment (either way) or the trail between two stops; walks with
+ *  "back" return the same way. */
+export function walkLegs(x: DayWalk): Leg[] {
+  const out: Leg[] = [];
+  for (let k = 1; k < x.walk.length; k++) {
+    const [a, b] = [x.walk[k - 1], x.walk[k]];
+    const fwd = HIKE_BY_ENDS.get(`${a}|${b}`);
+    const rev = HIKE_BY_ENDS.get(`${b}|${a}`);
+    if (fwd || rev) out.push({ seg: (fwd ?? rev)!.id, rev: !fwd, hike: true, approx: false });
+    else {
+      const path = pathBetween(a, b);
+      for (let j = 1; j < path.length; j++) out.push({ ...ENDS.get(`${path[j - 1]}|${path[j]}`)!, hike: false, approx: false });
+    }
+  }
+  if (x.back) out.push(...[...out].reverse().map((l) => ({ ...l, rev: !l.rev })));
+  return out;
+}
+export const walkMeasure = (x: DayWalk) => measureLegs(walkLegs(x));
+/** Walking time: the walk's own, or the hike segment's for a single out-and-back hike. */
+export function walkHours(x: DayWalk): { hours?: number[]; src?: string[] } {
+  if (x.hours) return { hours: x.hours, src: x.src };
+  const g = x.back && x.walk.length === 2 ? HIKE_BY_ENDS.get(`${x.walk[0]}|${x.walk[1]}`) : undefined;
+  return { hours: (g as { hours?: number[] } | undefined)?.hours, src: (g as { src?: string[] } | undefined)?.src };
+}
+export const walksAt = (stopId: string) => WALKS.filter((x) => x.at === stopId);
+
+/** Points along a set of legs with distance from the start (km) and height, plus where each stop is passed. */
+export function profileOf(legs: Leg[]): { pts: [number, number][]; marks: { id: string; km: number }[] } {
+  const pts: [number, number][] = [];
+  const marks: { id: string; km: number }[] = [];
+  let km = 0;
+  const R = 6371;
+  legs.forEach((l, k) => {
+    const g = SEG_BY_ID.get(l.seg)!;
+    const [from, to] = l.rev ? [g.to, g.from] : [g.from, g.to];
+    if (k === 0) marks.push({ id: from, km: 0 });
+    const line = legLine(l);
+    const step = line.map((p, j) => {
+      if (!j) return 0;
+      const q = line[j - 1];
+      const x = (((p[0] - q[0]) * Math.PI) / 180) * Math.cos((((p[1] + q[1]) / 2) * Math.PI) / 180);
+      return R * Math.hypot(x, ((p[1] - q[1]) * Math.PI) / 180);
+    });
+    // scale to the measured length (the stored line is simplified to 4 m, about 1 % shorter)
+    const f = TRACKS[l.seg].km / (step.reduce((a, b) => a + b, 0) || 1);
+    line.forEach((p, j) => {
+      km += step[j] * f;
+      if (j === 0 && pts.length) return;
+      pts.push([+km.toFixed(3), p[2]]);
+    });
+    marks.push({ id: to, km: +km.toFixed(3) });
+  });
+  return { pts, marks };
 }
 
 // Map projection: map.json gives the extent of src/assets/khumbu-map.webp (plate carrée, longitude scaled so

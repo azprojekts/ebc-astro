@@ -1,0 +1,10 @@
+[
+  {"id": "namche-everest-view", "at": "namche", "name": "Hotel Everest View and back", "walk": ["namche", "hotel-everest-view"], "back": true},
+  {"id": "namche-khumjung-loop", "at": "namche", "name": "Loop over Hotel Everest View to Khumjung", "walk": ["namche", "hotel-everest-view", "khumjung", "namche"], "hours": [4, 5], "src": ["gaia-namche-loop", "halfway-namche-loop"]},
+  {"id": "dingboche-nangkartshang", "at": "dingboche", "name": "Nangkartshang and back", "walk": ["dingboche", "nangkartshang"], "back": true},
+  {"id": "gokyo-gokyo-ri", "at": "gokyo", "name": "Gokyo Ri and back", "walk": ["gokyo", "gokyo-ri"], "back": true},
+  {"id": "gokyo-fourth-lake", "at": "gokyo", "name": "Fourth lake and back", "walk": ["gokyo", "fourth-lake"], "back": true},
+  {"id": "gokyo-fifth-lake", "at": "gokyo", "name": "Fourth and fifth lakes and back", "walk": ["gokyo", "fourth-lake", "fifth-lake"], "back": true, "hours": [6, 7], "src": ["honeyguide-lakes", "kimkim"]},
+  {"id": "gorak-shep-ebc", "at": "gorak-shep", "name": "Everest Base Camp and back", "walk": ["gorak-shep", "ebc"], "back": true},
+  {"id": "gorak-shep-kala-patthar", "at": "gorak-shep", "name": "Kala Patthar and back", "walk": ["gorak-shep", "kala-patthar"], "back": true}
+]

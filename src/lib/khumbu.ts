@@ -27,7 +27,7 @@ export function byCode(code: string): KhumbuStop {
 }
 
 /** Shown on the tool pages as "Altitudes last checked …". */
-export const LAST_CHECKED = '26 November 2026';
+export const LAST_CHECKED = '29 November 2026';
 
 export const alt = (id: string) => stop(id).alt;
 export const fmt = (n: number) => n.toLocaleString('en-US');

@@ -127,6 +127,25 @@ for (const r of routes) {
   });
 }
 
+// ---------- day walks (day-walks.json): acclimatization hikes and rest-day walks, with their own data ----------
+const walks = load('day-walks.json');
+unique(walks, 'id', 'day-walks');
+const HIKE_SEG = new Map(segments.filter((g) => g.kind === 'hike').map((g) => [`${g.from}>${g.to}`, g]));
+for (const x of walks) {
+  const w = `day walk ${x.id}`;
+  if (!STOP.has(x.at)) { err(`${w}: unknown stop "${x.at}"`); continue; }
+  if (!Array.isArray(x.walk) || x.walk.length < 2 || x.walk[0] !== x.at) { err(`${w}: walk must start at ${x.at}`); continue; }
+  if (!x.back && x.walk[x.walk.length - 1] !== x.at) err(`${w}: a loop must end at ${x.at} (or set "back": true)`);
+  for (let k = 1; k < x.walk.length; k++) {
+    const [a, b] = [x.walk[k - 1], x.walk[k]];
+    if (!STOP.has(a) || !STOP.has(b)) { err(`${w}: unknown stop in ${a} to ${b}`); continue; }
+    if (!HIKE_SEG.has(`${a}>${b}`) && !HIKE_SEG.has(`${b}>${a}`) && hops(a, b) > MAX_HOPS) err(`${w}: ${a} to ${b} is not a hike segment or a trail`);
+  }
+  range(x.hours, w); srcOk(x.src, w);
+  const single = x.back && x.walk.length === 2 ? HIKE_SEG.get(`${x.walk[0]}>${x.walk[1]}`) : null;
+  if (!x.hours && !single?.hours) err(`${w}: no walking time (give "hours", or put them on the hike segment)`);
+}
+
 // ---------- pages (src/data/khumbu/pages.json): one URL per search intent ----------
 const repo = new URL('../', import.meta.url);
 const read = (f) => readFileSync(new URL(f, repo), 'utf8');
@@ -145,6 +164,9 @@ for (const p of pages) {
   const w = `page ${p.id}`;
   const exists = postSlugs.has(p.slug) || catSlugs.has(p.slug) || toolSlugs.has(p.slug);
   if (p.status === 'existing' && !exists) err(`${w}: /${p.slug}/ is marked existing but no post, hub or tool has that slug`);
+  // built: the page exists in src/pages but is not live yet (it goes live with the deploy after Ahrefs step 10)
+  if (p.status === 'built' && !existsSync(new URL(`src/pages/${p.slug}.astro`, repo))) err(`${w}: marked built but src/pages/${p.slug}.astro is missing`);
+  if (p.status === 'planned' && existsSync(new URL(`src/pages/${p.slug}.astro`, repo))) err(`${w}: src/pages/${p.slug}.astro exists; mark the page built`);
   if (p.status === 'planned') {
     if (exists) err(`${w}: /${p.slug}/ is already taken by a post, category or tool`);
     if (redirectSources.has(p.slug)) err(`${w}: /${p.slug}/ is a redirect source in public/_redirects`);
@@ -198,6 +220,14 @@ if (existsSync(new URL('tracks.json', dir))) {
     if (STOP.has(g.to) && m(b, STOP.get(g.to)) > TRACK_END_M) err(`tracks.json ${g.id}: line ends ${Math.round(m(b, STOP.get(g.to)))} m from ${g.to}`);
   }
   for (const id of Object.keys(tracks)) if (!segments.some((g) => g.id === id)) err(`tracks.json: line for unknown segment ${id}`);
+  // Lines are anchored to the stop altitudes, so climb and descent cover at least the difference between the ends
+  // (10 m allowance: the hysteresis that keeps DEM noise out of the totals).
+  for (const g of segments) {
+    const t = tracks[g.id];
+    if (!t || !STOP.has(g.from) || !STOP.has(g.to)) continue;
+    const net = STOP.get(g.to).alt - STOP.get(g.from).alt;
+    if (t.up < net - 10 || t.down < -net - 10) err(`tracks.json ${g.id}: +${t.up} / -${t.down} m does not cover the ${net} m between the stops; rerun scripts/build_tracks.py`);
+  }
 } else err('tracks.json missing; run scripts/build_tracks.py');
 
 if (notes.length) {

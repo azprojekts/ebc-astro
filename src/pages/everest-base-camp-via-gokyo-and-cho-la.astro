@@ -1,0 +1,248 @@
+---
+// Route page (step 12.7, decisions D-R13 and D-R14): the 15-day plan "gokyo-cho-la-ebc" from routes.json, day by
+// day. Every number comes from src/data/khumbu (measured on the same lines as the map and the GPX); the words
+// are in src/lib/route-text/gokyo-cho-la-ebc.ts.
+import { Image, getImage } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import RouteMap from '../components/RouteMap.astro';
+import DayProfile from '../components/DayProfile.astro';
+import sources from '../data/khumbu/sources.json';
+import segments from '../data/khumbu/segments.json';
+import { stop, fmt, LAST_CHECKED } from '../lib/khumbu';
+import { passesBetween } from '../lib/khumbu-graph';
+import { dayLegs, dayMeasure, gpxHref, routeById, routeMeasure, walkHours, walkLegs, walkMeasure, walksAt, WALKS, type Measure } from '../lib/khumbu-tracks';
+import { routePlan } from '../lib/planner';
+import { routeLd } from '../lib/ld';
+import { AUTHOR_BIO_SHORT } from '../lib/site';
+import { PAGE, INTRO, DAYS, WALK_TEXT, CHO_LA, REVERSE, TEXT_SOURCES } from '../lib/route-text/gokyo-cho-la-ebc';
+
+const r = routeById(PAGE.route);
+const photos = import.meta.glob<{ default: ImageMetadata }>('../content/posts/*/*.jpg', { eager: true });
+const photo = (p: string) => photos[`../content/posts/${p}`]?.default ?? (() => { throw new Error(`no photo ${p}`); })();
+const cover = photo('best-pictures-from-gokyo-ri/from-gokyo-ri-1.jpg');
+const coverUrl = new URL((await getImage({ src: cover, width: cover.width, format: 'jpg', quality: 80 })).src, Astro.site).href;
+
+const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${fmt(Math.abs(n))} m`;
+const r10 = (n: number) => fmt(Math.round(n / 10) * 10);
+const climb = (m: Measure) => `+${r10(m.up)} / −${r10(m.down)} m`;
+const hrs = (h?: number[]) => (!h ? '' : h[0] === h[1] ? `${h[0]} h` : `${h[0]}–${h[1]} h`);
+const short = (id: string) => stop(id).name.replace(/ Bazaar$/, '').replace(/ \(.*\)$/, '');
+
+const days = r.days.map((d, i) => {
+  const prev = i ? r.days[i - 1].stop : undefined;
+  const legs = dayLegs(r, i);
+  const m = dayMeasure(r, i);
+  const hikes = (d as { hikes?: string[] }).hikes ?? [];
+  const passes = prev && prev !== d.stop ? passesBetween(prev, d.stop) : [];
+  const highs = [d.stop, ...passes.map((p) => p.id), ...hikes].map((id) => stop(id));
+  const high = highs.reduce((a, b) => (b.alt > a.alt ? b : a));
+  // the out-and-back walks of the day, with their own figures (day-walks.json)
+  const sideWalks = hikes.map((h) => WALKS.find((x) => x.back && x.walk.length === 2 && x.walk[1] === h)!).filter(Boolean);
+  const rest = prev === d.stop;
+  const others = rest ? walksAt(d.stop).filter((x) => !sideWalks.includes(x)) : [];
+  return {
+    i, d, prev, legs, m, hikes, passes, high, rest, sideWalks, others,
+    text: DAYS[i],
+    change: prev ? stop(d.stop).alt - stop(prev).alt : 0,
+    hours: hrs((d as { hours?: number[] }).hours),
+  };
+});
+for (const x of days) if (!x.text) throw new Error(`route text: no words for day ${x.i}`);
+
+const total = routeMeasure(r);
+const nights = r.days.slice(1).map((d) => stop(d.stop));
+const topNight = nights.reduce((a, b) => (b.alt > a.alt ? b : a));
+const allTops = days.flatMap((x) => [...x.hikes, ...x.passes.map((p) => p.id)]).map((id) => stop(id));
+const topPoint = allTops.reduce((a, b) => (b.alt > a.alt ? b : a));
+const pass = stop('cho-la');
+const fullLegs = days.flatMap((x) => x.legs);
+let acc = 0;
+const dayEnds = days.filter((x) => x.legs.length).map((x) => ({ n: x.i, km: (acc += x.m.km) }));
+const planLink = `/tools/acclimatization-planner/#plan=${routePlan(r.days, (s) => stop(s).code)}`;
+
+// walks from the two rest-day bases
+const bases = ['namche', 'gokyo'].map((id) => ({ id, walks: walksAt(id) }));
+
+// sources: the days, the segments walked, the walks and the text
+const segIds = new Set(fullLegs.map((l) => l.seg));
+const used = new Set<string>([
+  ...r.days.flatMap((d) => (d as { src?: string[] }).src ?? []),
+  ...segments.filter((g) => segIds.has(g.id)).flatMap((g) => (g as { src?: string[] }).src ?? []),
+  ...bases.flatMap((b) => b.walks.flatMap((x) => walkHours(x).src ?? [])),
+  ...TEXT_SOURCES, 'osm', 'copdem',
+]);
+const srcList = sources.filter((s) => used.has(s.id));
+
+const jsonLd = routeLd(Astro.site!, { path: `/${PAGE.slug}/`, title: PAGE.h1, description: PAGE.description, written: PAGE.written, image: coverUrl, hubName: 'Routes', hubPath: '/everest-region-trek-routes/' });
+---
+<Base title={`${PAGE.title} | Everest Base Camp Trek Guide`} description={PAGE.description} ogType="article" image={cover} imageAlt="Gokyo village and the third lake from Gokyo Ri" activeHub="routes" jsonLd={jsonLd}>
+  <div class="wrap" style="padding-top: 40px">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a href="/">Home</a><span aria-hidden="true">/</span><a href="/everest-region-trek-routes/">Routes</a><span aria-hidden="true">/</span><span>{PAGE.h1}</span>
+    </nav>
+    <div style="max-width: 900px; margin-top: 28px">
+      <div class="kicker">Route, {r.days.length} days from Lukla</div>
+      <h1 class="h-display" data-pagefind-meta="title" style="margin: 14px 0 18px; font-size: clamp(36px, 4.6vw, 54px)">{PAGE.h1}</h1>
+      <div class="meta" style="display: flex; flex-wrap: wrap; gap: 6px 20px">
+        <span>By <a href="/author/alberts/" style="text-decoration: underline">Alberts</a></span>
+        <span>Data checked {LAST_CHECKED}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap rp" style="padding-top: 32px; padding-bottom: 80px">
+    <div class="rp-lead">
+      <div class="rp-intro prose" data-pagefind-body set:html={INTRO} />
+      <dl class="rp-facts">
+        <div><dt>Days</dt><dd>{r.days.length}</dd></div>
+        <div><dt>On foot</dt><dd>{fmt(Math.round(total.km))}&nbsp;km</dd></div>
+        <div><dt>Total climb</dt><dd>{fmt(Math.round(total.up / 100) * 100)}&nbsp;m</dd></div>
+        <div><dt>Highest night</dt><dd>{short(topNight.id)}, {fmt(topNight.alt)}&nbsp;m</dd></div>
+        <div><dt>Highest point</dt><dd>{short(topPoint.id)}, {fmt(topPoint.alt)}&nbsp;m</dd></div>
+        <div><dt>Pass</dt><dd>{pass.name}, {fmt(pass.alt)}&nbsp;m</dd></div>
+      </dl>
+      <div class="rp-actions">
+        <a class="btn btn-dark" href={gpxHref(r.id)} download>Download GPX</a>
+        <a class="btn" href={`/tools/elevation-profile/#route=${r.id}`}>Elevation profile</a>
+        <a class="btn" href={planLink}>Check the pace</a>
+        <a class="btn" href={`/tools/cost-calculator/#route=${r.id}`}>Cost</a>
+      </div>
+    </div>
+
+    <nav class="rp-toc" aria-label="On this page">
+      <a href="#map">Map and profile</a><a href="#days">Day by day</a><a href="#walks">Walks from Namche and Gokyo</a><a href="#cho-la">Crossing Cho La safely</a><a href="#reverse">The other direction</a><a href="#sources">Sources</a>
+    </nav>
+
+    <section id="map" class="rp-sec">
+      <h2 class="rp-h2">Map and profile</h2>
+      <RouteMap routes={[r.id]} active={r.id} />
+      <h3 class="rp-h3" style="margin-top: 40px">Height along the whole route</h3>
+      <DayProfile legs={fullLegs} days={dayEnds} height={220} label={`Elevation profile of the whole route: ${fmt(Math.round(total.km))} km from Lukla to Lukla, highest point ${topPoint.name} at ${fmt(topPoint.alt)} m`} only={['lukla', 'namche', 'gokyo', 'gokyo-ri', 'cho-la', 'kala-patthar']} names />
+      <p class="rp-note">Numbers under the profile are days; side walks out and back (Gokyo Ri, Base Camp, Kala Patthar) are drawn where they are walked.</p>
+    </section>
+
+    <section id="days" class="rp-sec">
+      <h2 class="rp-h2">Day by day</h2>
+      <nav class="rp-daynav" aria-label="Days">
+        {days.map((x) => <a href={`#day-${x.i}`}>{x.i}</a>)}
+      </nav>
+      {days.map((x) => (
+        <article id={`day-${x.i}`} class="rp-day">
+          <h3 class="rp-dh"><span class="rp-dn">Day {x.i}</span> {x.text.title}</h3>
+          {x.prev && (
+            <dl class="rp-stats">
+              {x.m.km > 0 && <div><dt>Distance</dt><dd>{x.m.km.toFixed(1)}&nbsp;km</dd></div>}
+              <div><dt>{x.rest ? 'Sleep at' : 'Change'}</dt><dd>{x.rest ? `${fmt(stop(x.d.stop).alt)} m, again` : <>{signed(x.change)} <span class="rp-sub">{fmt(stop(x.prev).alt)} to {fmt(stop(x.d.stop).alt)}&nbsp;m</span></>}</dd></div>
+              {x.m.km > 0 && <div><dt>Climb / descent</dt><dd>{climb(x.m)}</dd></div>}
+              {x.high.id !== x.d.stop && <div><dt>Highest point</dt><dd>{short(x.high.id)}, {fmt(x.high.alt)}&nbsp;m</dd></div>}
+              {x.hours && <div><dt>Walking time</dt><dd>{x.hours}</dd></div>}
+            </dl>
+          )}
+          {x.legs.length > 0 && <DayProfile legs={x.legs} label={`Elevation profile of day ${x.i}: ${x.text.title}, ${x.m.km.toFixed(1)} km`} />}
+          <div class="prose rp-text" data-pagefind-body set:html={x.text.text} />
+          {x.text.photo && (
+            <figure class="rp-photo">
+              <Image src={photo(x.text.photo.src)} alt={x.text.photo.caption} widths={[620]} sizes="(min-width: 560px) 480px, 100vw" loading="lazy" />
+              <figcaption>{x.text.photo.caption}</figcaption>
+            </figure>
+          )}
+          {x.sideWalks.map((w) => {
+            const m = walkMeasure(w);
+            return <p class="rp-side"><strong>{w.name}:</strong> {m.km.toFixed(1)}&nbsp;km, {climb(m)}{walkHours(w).hours ? `, ${hrs(walkHours(w).hours)}` : ''}, included in the figures above.</p>;
+          })}
+          {x.others.length > 0 && <p class="rp-side">Other walks from {short(x.d.stop)}: {x.others.map((w, k) => <>{k > 0 && '; '}<a href={`#walk-${w.id}`}>{w.name}</a></>)}.</p>}
+        </article>
+      ))}
+    </section>
+
+    <section id="walks" class="rp-sec">
+      <h2 class="rp-h2">Walks from Namche and Gokyo</h2>
+      <p class="rp-p">The two rest days are for acclimatization: walk up in the morning and sleep at the same height as the night before. These are the walks most people choose, measured on the same trails as the rest of the route.</p>
+      {bases.map((b) => (
+        <div class="rp-walks">
+          <h3 class="rp-h3">From {short(b.id)}, {fmt(stop(b.id).alt)}&nbsp;m</h3>
+          {b.walks.map((w) => {
+            const m = walkMeasure(w);
+            const top = w.walk.map((id) => stop(id)).reduce((a, c) => (c.alt > a.alt ? c : a));
+            return (
+              <div id={`walk-${w.id}`} class="rp-walk">
+                <h4 class="rp-wh">{w.name}</h4>
+                <dl class="rp-stats rp-stats-s">
+                  <div><dt>Distance</dt><dd>{m.km.toFixed(1)}&nbsp;km</dd></div>
+                  <div><dt>Climb / descent</dt><dd>{climb(m)}</dd></div>
+                  <div><dt>Highest point</dt><dd>{short(top.id)}, {fmt(top.alt)}&nbsp;m</dd></div>
+                  {walkHours(w).hours && <div><dt>Walking time</dt><dd>{hrs(walkHours(w).hours)}</dd></div>}
+                </dl>
+                <DayProfile legs={walkLegs(w)} height={110} label={`Elevation profile: ${w.name} from ${short(b.id)}, ${m.km.toFixed(1)} km`} />
+                <p class="rp-p">{WALK_TEXT[w.id]}</p>
+              </div>
+            );
+          })}
+        </div>
+      ))}
+    </section>
+
+    <section id="cho-la" class="rp-sec">
+      <h2 class="rp-h2">Crossing Cho La safely</h2>
+      <div class="prose" data-pagefind-body set:html={CHO_LA} />
+    </section>
+
+    <section id="reverse" class="rp-sec">
+      <h2 class="rp-h2">The other direction: Everest Base Camp first</h2>
+      <div class="prose" data-pagefind-body set:html={REVERSE} />
+    </section>
+
+    <section id="sources" class="rp-sec">
+      <h2 class="rp-h2">Sources</h2>
+      <p class="rp-p">Distance, climb and the profiles are measured on OpenStreetMap trails with heights from the Copernicus GLO-30 terrain model, set to the altitudes used across this site. Walking times are published ranges and vary with fitness, weather and altitude. Checked {LAST_CHECKED}.</p>
+      <ul class="rp-src">
+        {srcList.map((s) => <li><a href={s.url} rel="noopener">{s.title}</a></li>)}
+      </ul>
+    </section>
+
+    <div class="card" style="margin-top: 48px; padding: 24px; display: flex; gap: 18px; align-items: flex-start; font-family: var(--sans); line-height: 1.5; max-width: 760px">
+      <div aria-hidden="true" style="flex: none; width: 56px; height: 56px; border-radius: 28px; background: var(--ink); color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 22px">A</div>
+      <div>
+        <a href="/author/alberts/" style="font-weight: 800; font-size: 18px">Alberts</a>
+        <p style="margin: 4px 0 0; font-size: 15px; color: var(--muted)">{AUTHOR_BIO_SHORT}</p>
+      </div>
+    </div>
+  </div>
+</Base>
+
+<style>
+  .rp { max-width: 1200px; }
+  .rp-lead { display: flex; flex-wrap: wrap; gap: 28px 48px; align-items: flex-start; }
+  .rp-intro { flex: 999 1 520px; max-width: 720px; }
+  .rp-facts { flex: 1 1 280px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 20px; margin: 0; padding: 20px; border: 1px solid var(--line); border-radius: 10px; font-family: var(--sans); }
+  .rp-facts dt, .rp-stats dt { font-size: 13px; color: var(--muted); }
+  .rp-facts dd { margin: 2px 0 0; font-weight: 800; font-size: 19px; line-height: 1.25; font-variant-numeric: tabular-nums; }
+  .rp-actions { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 10px; }
+  .rp-toc { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 36px 0 0; padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-family: var(--sans); font-weight: 600; font-size: 15px; }
+  .rp-toc a { text-decoration: underline; text-underline-offset: 3px; }
+  .rp-sec { margin-top: 56px; max-width: 860px; scroll-margin-top: 20px; }
+  #map { max-width: none; }
+  .rp-h2 { font-family: var(--sans); font-weight: 800; font-size: 30px; line-height: 1.2; margin: 0 0 20px; }
+  .rp-h3 { font-family: var(--sans); font-weight: 800; font-size: 20px; margin: 0 0 14px; }
+  .rp-note, .rp-p { font-family: var(--serif); font-size: 16px; line-height: 1.55; color: var(--muted-2); margin: 10px 0 0; }
+  .rp-daynav { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; font-family: var(--sans); }
+  .rp-daynav a { min-width: 38px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 17px; font-weight: 700; font-size: 14px; }
+  .rp-day { padding: 32px 0 8px; border-bottom: 1px solid var(--line-soft); scroll-margin-top: 20px; }
+  .rp-dh { font-family: var(--sans); font-weight: 800; font-size: 24px; line-height: 1.25; margin: 0 0 14px; }
+  .rp-dn { color: var(--accent); margin-right: 6px; }
+  .rp-stats { display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 0 0 16px; font-family: var(--sans); }
+  .rp-stats dd { margin: 2px 0 0; font-weight: 800; font-size: 18px; font-variant-numeric: tabular-nums; }
+  .rp-stats-s dd { font-size: 16px; }
+  .rp-sub { font-weight: 500; font-size: 14px; color: var(--muted); }
+  .rp-text { margin-top: 14px; }
+  .rp-photo { margin: 18px 0 8px; max-width: 480px; }
+  .rp-photo :global(img) { display: block; width: 100%; height: auto; border-radius: 6px; }
+  .rp-photo figcaption { margin-top: 8px; font-family: var(--sans); font-size: 14px; color: var(--muted); }
+  .rp-side { font-family: var(--sans); font-size: 15px; line-height: 1.5; color: var(--muted-2); margin: 12px 0 0; }
+  .rp-side a { text-decoration: underline; }
+  .rp-walks { margin-top: 28px; }
+  .rp-walk { padding: 18px 0 22px; border-top: 1px solid var(--line-soft); scroll-margin-top: 20px; }
+  .rp-wh { font-family: var(--sans); font-weight: 700; font-size: 18px; margin: 0 0 10px; }
+  .rp-src { margin: 14px 0 0; padding-left: 20px; font-family: var(--sans); font-size: 14px; line-height: 1.5; color: var(--muted-2); }
+  .rp-src a { text-decoration: underline; color: inherit; }
+</style>

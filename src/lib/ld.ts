@@ -95,6 +95,69 @@ export function articleLd(post: Post, site: URL, imageUrl?: string) {
   };
 }
 
+/** Route pages (/everest-base-camp-via-gokyo-and-cho-la/ and later ones): Article under the routes hub. */
+export function routeLd(site: URL, o: { path: string; title: string; description: string; written: string; image?: string; hubName: string; hubPath: string }) {
+  const url = abs(o.path, site);
+  const ids = ldIds(site);
+  return {
+    '@context': CONTEXT,
+    '@graph': [
+      {
+        '@type': 'Article',
+        '@id': `${url}#article`,
+        headline: o.title,
+        description: o.description,
+        ...(o.image ? { image: [o.image] } : {}),
+        datePublished: day(new Date(`${o.written}T00:00:00Z`)),
+        author: { '@id': ids.person },
+        publisher: { '@id': ids.org },
+        isPartOf: { '@id': ids.website },
+        mainEntityOfPage: url,
+        url,
+        inLanguage: LANG,
+      },
+      personNode(site),
+      organizationNode(site),
+      websiteNode(site),
+      breadcrumbNode([
+        { name: 'Home', url: site.href },
+        { name: o.hubName, url: abs(o.hubPath, site) },
+        { name: o.title, url },
+      ]),
+    ],
+  };
+}
+
+/** The routes hub: CollectionPage listing the route pages. */
+export function routesHubLd(site: URL, o: { path: string; name: string; description: string; items: { name: string; path: string }[] }) {
+  const url = abs(o.path, site);
+  return {
+    '@context': CONTEXT,
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        '@id': `${url}#page`,
+        url,
+        name: o.name,
+        description: o.description,
+        inLanguage: LANG,
+        isPartOf: { '@id': ldIds(site).website },
+        mainEntity: {
+          '@type': 'ItemList',
+          numberOfItems: o.items.length,
+          itemListElement: o.items.map((it, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(it.path, site), name: it.name })),
+        },
+      },
+      websiteNode(site),
+      organizationNode(site),
+      breadcrumbNode([
+        { name: 'Home', url: site.href },
+        { name: o.name, url },
+      ]),
+    ],
+  };
+}
+
 /** Archive pages (hubs, categories, tags, /articles/): CollectionPage with the listed posts. */
 export function collectionLd(site: URL, path: string, name: string, description: string | undefined, posts: Post[]) {
   const url = abs(path, site);

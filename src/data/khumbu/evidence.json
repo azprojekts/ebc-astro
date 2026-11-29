@@ -70,5 +70,11 @@
     "published": [{"alt": 5368, "src": ["osm", "guidebook"]}, {"alt": 5420, "src": ["himalayanpartner", "followalice", "ace", "wiki-chola"]}],
     "note": "Most itineraries say 5,420 m; the highest DEM point on the OSM trail over the pass is 5,353 m, which supports 5,368 m." },
   { "id": "dzongla", "osm": "node/1679219308", "osmEle": 4830, "dem": 4819,
-    "published": [{"alt": 4830, "src": ["himalayanpartner", "followalice", "osm"]}, {"alt": 4600, "src": ["guidebook"]}] }
+    "published": [{"alt": 4830, "src": ["himalayanpartner", "followalice", "osm"]}, {"alt": 4600, "src": ["guidebook"]}] },
+  { "id": "fourth-lake", "osm": "way/40201010", "dem": 4845,
+    "published": [{"alt": 4840, "src": ["outdoorukraine-lakes"]}, {"alt": 4870, "src": ["bootsnall-lakes", "wikiloc-fifthlake"]}],
+    "note": "Point on the trail at the south-east corner of the lake. 4,870 m, the figure given most often, is 25 m above the DEM there." },
+  { "id": "fifth-lake", "osm": "way/40201011", "dem": 4955,
+    "published": [{"alt": 4956, "src": ["kimkim"]}, {"alt": 4980, "src": ["outdoorukraine-lakes"]}, {"alt": 4990, "src": ["bootsnall-lakes"]}, {"alt": 4995, "src": ["wikiloc-fifthlake"]}],
+    "note": "Point on the trail at the south shore (just north of 28 N: DEM tile N28E086). Most figures (4,980-4,995 m) are 25-40 m above the DEM; 4,956 m matches it. Scoundrel's Viewpoint is on the moraine crest east of the lake." }
 ]

@@ -26,6 +26,8 @@
   {"id": "machhermo", "code": "ma", "name": "Machhermo", "aka": ["Machermo", "Macchermo"], "kind": "village", "alt": 4410, "lat": 27.90288, "lon": 86.7156},
   {"id": "gokyo", "code": "go", "name": "Gokyo", "kind": "village", "alt": 4750, "lat": 27.95409, "lon": 86.69459},
   {"id": "gokyo-ri", "code": "gr", "name": "Gokyo Ri", "kind": "summit", "alt": 5357, "lat": 27.96154, "lon": 86.68313},
+  {"id": "fourth-lake", "code": "lf", "name": "Fourth lake (Thonak Tsho)", "aka": ["Thonak Tsho", "Thonak Cho", "Donag"], "kind": "viewpoint", "alt": 4840, "lat": 27.97244, "lon": 86.68884},
+  {"id": "fifth-lake", "code": "lv", "name": "Fifth lake (Ngozumpa Tsho)", "aka": ["Ngozumpa Tsho", "Ngozumpa Cho"], "kind": "viewpoint", "alt": 4956, "lat": 28.00275, "lon": 86.68344},
   {"id": "thagnak", "code": "tg", "name": "Thagnak", "aka": ["Dragnag", "Thangnak", "Tagnag"], "kind": "village", "alt": 4700, "lat": 27.94075, "lon": 86.72033},
   {"id": "cho-la", "code": "cl", "name": "Cho La", "kind": "pass", "alt": 5368, "lat": 27.96172, "lon": 86.75164},
   {"id": "dzongla", "code": "dz", "name": "Dzongla", "aka": ["Dzonglha", "Zongla"], "kind": "village", "alt": 4830, "lat": 27.93992, "lon": 86.77375}
