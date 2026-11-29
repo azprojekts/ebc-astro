@@ -8,7 +8,7 @@
   { "id": "gokyo-cho-la-ebc", "slug": "everest-base-camp-via-gokyo-and-cho-la", "kind": "route", "route": "gokyo-cho-la-ebc", "status": "built", "step": "12.7",
     "title": "Everest Base Camp via Gokyo and Cho La", "parent": "routes",
     "queries": ["everest base camp via gokyo", "gokyo cho la pass trek", "cho la pass", "everest base camp and gokyo lakes trek", "cho la pass altitude"] },
-  { "id": "gokyo", "slug": "gokyo-lakes-trek", "kind": "route", "route": "gokyo", "status": "planned", "step": "12.6",
+  { "id": "gokyo", "slug": "gokyo-lakes-trek", "kind": "route", "route": "gokyo", "status": "built", "step": "12.6",
     "title": "Gokyo Lakes and Gokyo Ri trek", "parent": "routes",
     "queries": ["gokyo lakes trek", "gokyo ri trek", "gokyo valley trek", "gokyo trek itinerary", "gokyo ri height", "renjo la pass"] },
 

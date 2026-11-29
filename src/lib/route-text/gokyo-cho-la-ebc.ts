@@ -2,6 +2,7 @@
 // hours) comes from src/data/khumbu; the text here stays free of figures that the data already gives, so the two
 // cannot drift apart. HTML is limited to <p>, <a>, <strong> and <em>. Sources: ids in src/data/khumbu/sources.json.
 // Draft of 29 Nov 2026 for Alberts to check against his own trip (decision 36).
+import type { RouteText } from './types';
 
 export const PAGE = {
   route: 'gokyo-cho-la-ebc',
@@ -115,3 +116,17 @@ export const TEXT_SOURCES = [
   'adventuremedic-ippg', 'geographical-yeti', 'ntb-hra', 'risingnepal-hra-2026', 'wiki-tengboche', 'marveltreks-namche',
   'halfway-namche-loop', 'honeyguide-lakes', 'honeyguide-kalapatthar', 'inyourpocket-guide', 'explorersweb-solo',
 ];
+
+export const TEXT: RouteText = {
+  page: { ...PAGE, cover: 'best-pictures-from-gokyo-ri/from-gokyo-ri-1.jpg', coverAlt: 'Gokyo village and the third lake from Gokyo Ri' },
+  intro: INTRO,
+  days: DAYS,
+  walksIntro: 'The two rest days are for acclimatization: walk up in the morning and sleep at the same height as the night before. These are the walks most people choose, measured on the same trails as the rest of the route.',
+  walkText: WALK_TEXT,
+  profileLabels: ['lukla', 'namche', 'gokyo', 'gokyo-ri', 'cho-la', 'kala-patthar'],
+  profileNote: 'Numbers under the profile are days; side walks out and back (Gokyo Ri, Base Camp, Kala Patthar) are drawn where they are walked.',
+  sections: [
+    { id: 'cho-la', toc: 'Crossing Cho La safely', heading: 'Crossing Cho La safely', html: CHO_LA },
+    { id: 'reverse', toc: 'The other direction', heading: 'The other direction: Everest Base Camp first', html: REVERSE },
+  ],
+};
