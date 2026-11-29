@@ -6,6 +6,10 @@ updatedDate: '2011-12-18'
 type: post
 layout: article
 hub: trekking-basics
+routes:
+- classic
+- gokyo
+- gokyo-cho-la-ebc
 categories:
 - everest-base-camp-trek
 - how-long-to-trek

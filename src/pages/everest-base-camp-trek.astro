@@ -1,0 +1,14 @@
+---
+// The classic route page (step 12.8, decision D-R4): the route on top, the hub's articles below.
+// This page takes over /everest-base-camp-trek/ from the category archive in [slug].astro.
+import RoutePage from '../components/RoutePage.astro';
+import PostList from '../components/PostList.astro';
+import { TEXT } from '../lib/route-text/classic';
+import { allPosts, inCategory } from '../lib/site';
+
+const posts = inCategory(await allPosts(), 'everest-base-camp-trek');
+const articles = { heading: 'Articles about the Everest Base Camp trek', list: posts.map((p) => ({ name: p.data.title, path: `/${p.id}/` })) };
+---
+<RoutePage text={TEXT} activeHub="everest-base-camp-trek" articles={articles}>
+  <PostList slot="articles" posts={posts} />
+</RoutePage>

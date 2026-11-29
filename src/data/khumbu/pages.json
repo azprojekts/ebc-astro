@@ -1,0 +1,27 @@
+[
+  { "id": "routes", "slug": "everest-region-trek-routes", "kind": "hub", "status": "built", "step": "12.7 (short version), 12.9 (comparison and route chooser)",
+    "title": "Everest region trek routes: EBC, Gokyo Lakes and Cho La", "parent": null,
+    "queries": ["everest region treks", "khumbu treks", "everest trek routes", "ebc vs gokyo", "gokyo or everest base camp", "which everest trek"] },
+  { "id": "classic", "slug": "everest-base-camp-trek", "kind": "route", "route": "classic", "status": "built", "step": "12.8",
+    "title": "Everest Base Camp trek", "parent": "routes",
+    "queries": ["everest base camp trek", "ebc trek", "everest base camp trek itinerary", "ebc trek days", "kala patthar", "kala patthar height"] },
+  { "id": "gokyo-cho-la-ebc", "slug": "everest-base-camp-via-gokyo-and-cho-la", "kind": "route", "route": "gokyo-cho-la-ebc", "status": "built", "step": "12.7",
+    "title": "Everest Base Camp via Gokyo and Cho La", "parent": "routes",
+    "queries": ["everest base camp via gokyo", "gokyo cho la pass trek", "cho la pass", "everest base camp and gokyo lakes trek", "cho la pass altitude"] },
+  { "id": "gokyo", "slug": "gokyo-lakes-trek", "kind": "route", "route": "gokyo", "status": "built", "step": "12.6",
+    "title": "Gokyo Lakes and Gokyo Ri trek", "parent": "routes",
+    "queries": ["gokyo lakes trek", "gokyo ri trek", "gokyo valley trek", "gokyo trek itinerary", "gokyo ri height", "renjo la pass"] },
+
+  { "id": "gallery-gokyo-ri", "slug": "best-pictures-from-gokyo-ri", "kind": "existing", "status": "existing", "queries": ["gokyo ri pictures", "gokyo lakes photos"] },
+  { "id": "gallery-kala-patthar", "slug": "best-pictures-from-kala-patthar", "kind": "existing", "status": "existing", "queries": ["kala patthar pictures", "everest view from kala patthar"] },
+  { "id": "gallery-himalayas", "slug": "himalayas-pictures", "kind": "existing", "status": "existing", "queries": ["himalayas pictures"] },
+  { "id": "gallery-mani-rimdu", "slug": "best-pictures-of-mani-rimdu-festival", "kind": "existing", "status": "existing", "queries": ["mani rimdu festival", "tengboche monastery festival"] },
+  { "id": "tool-profile", "slug": "tools/elevation-profile", "kind": "existing", "status": "existing", "queries": ["ebc elevation profile", "everest base camp trek altitude chart"] },
+  { "id": "tool-planner", "slug": "tools/acclimatization-planner", "kind": "existing", "status": "existing", "queries": ["ebc acclimatization schedule", "acclimatization planner"] },
+  { "id": "tool-cost", "slug": "tools/cost-calculator", "kind": "existing", "status": "existing", "queries": ["ebc trek cost", "everest base camp trek cost calculator"] },
+  { "id": "article-83", "slug": "altitude-acclimatization-for-trekking-10-golden-rules", "kind": "existing", "status": "existing", "queries": ["acclimatization rules trekking"] },
+  { "id": "article-94", "slug": "high-altitude-sickness", "kind": "existing", "status": "existing", "queries": ["altitude sickness symptoms trekking"] },
+  { "id": "article-lukla", "slug": "everest-trekking-starts-in-lukla", "kind": "existing", "status": "existing", "queries": ["lukla flight", "kathmandu to lukla"] },
+  { "id": "article-how-long", "slug": "how-long-to-trek-in-nepal", "kind": "existing", "status": "existing", "queries": ["how long to trek in nepal"] },
+  { "id": "article-when", "slug": "when-to-trek-in-nepal", "kind": "existing", "status": "existing", "queries": ["best time to trek in nepal"] }
+]

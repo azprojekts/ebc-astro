@@ -6,6 +6,10 @@ updatedDate: '2011-12-26'
 type: post
 layout: article
 hub: trekking-food
+routes:
+- classic
+- gokyo
+- gokyo-cho-la-ebc
 categories:
 - acclimatization
 - annapurna-trekking

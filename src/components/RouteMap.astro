@@ -1,0 +1,234 @@
+---
+// Static route map: relief image (src/assets/khumbu-map.webp) with the routes drawn over it as SVG, no map tiles
+// and no third-party requests. One layer per route plus a comparison layer; `active` picks the one shown first.
+// Pages that switch routes send `document.dispatchEvent(new CustomEvent('route-view', { detail: id }))`.
+import { Image } from 'astro:assets';
+import base from '../assets/khumbu-map.webp';
+import { stop, fmt } from '../lib/khumbu';
+import { ATTRIBUTION, MAP, gpxHref, legLine, pathD, project, routeById, routeMeasure, routeSegments, routeStops } from '../lib/khumbu-tracks';
+
+interface Props { routes: string[]; active: string; compare?: boolean }
+const { routes: ids, active, compare = false } = Astro.props;
+
+const COLOR: Record<string, string> = { classic: '#0F2430', gokyo: '#1C6E7D', 'gokyo-cho-la-ebc': '#C2410C' };
+const SHORT: Record<string, string> = { classic: 'Classic EBC', gokyo: 'Gokyo Lakes', 'gokyo-cho-la-ebc': 'Gokyo, Cho La and EBC' };
+// Label placement by hand: text anchor, offset in em (so it scales with the font size on small screens), and
+// minor labels that are dropped on phones; `ph` is a different place on phones, where the text is larger.
+type At = { a: 'start' | 'end' | 'middle'; dx: number; dy: number };
+const LABEL: Record<string, At & { text?: string; minor?: boolean; ph?: At }> = {
+  lukla: { a: 'start', dx: 0.6, dy: 0.35 },
+  phakding: { a: 'start', dx: 0.6, dy: 0.35, minor: true },
+  namche: { a: 'end', dx: -0.6, dy: 0.35 },
+  'hotel-everest-view': { a: 'start', dx: 0.6, dy: 0.35, text: 'Everest View', minor: true },
+  tengboche: { a: 'start', dx: 0.5, dy: 1.1 },
+  dingboche: { a: 'start', dx: 0.6, dy: 0.35 },
+  pheriche: { a: 'end', dx: -0.6, dy: 0.35 },
+  nangkartshang: { a: 'start', dx: 0.6, dy: 0, minor: true },
+  lobuche: { a: 'start', dx: 0.6, dy: 0.35 },
+  'gorak-shep': { a: 'start', dx: 0.6, dy: 0.35, minor: true },
+  'kala-patthar': { a: 'end', dx: -0.6, dy: 0.35 },
+  ebc: { a: 'start', dx: 0.6, dy: 0.35, text: 'Base Camp' },
+  dole: { a: 'start', dx: 0.6, dy: 0.35, minor: true },
+  machhermo: { a: 'start', dx: 0.6, dy: 0.35 },
+  gokyo: { a: 'end', dx: -0.6, dy: 1.0 },
+  'gokyo-ri': { a: 'end', dx: -0.6, dy: 0 },
+  thagnak: { a: 'start', dx: 0.2, dy: 1.45, minor: true },
+  'cho-la': { a: 'middle', dx: 0, dy: -0.9 },
+  dzongla: { a: 'end', dx: -0.6, dy: 0.35, ph: { a: 'end', dx: 0.1, dy: 1.35 } },
+  khumjung: { a: 'end', dx: -0.6, dy: -0.2, minor: true },
+};
+const PEAK_MINOR = new Set(['Kongde Ri', 'Kangtega', 'Cholatse', 'Taboche', 'Lobuche East', 'Nuptse', 'Lhotse', 'Thamserku']);
+// Peak labels go right of the triangle unless this says otherwise (map edge, or a route line in the way).
+const PEAK_LABEL: Record<string, { a: 'start' | 'end' | 'middle'; dx: string; dy: string }> = {
+  Everest: { a: 'end', dx: '-0.55em', dy: '0.35em' },
+  Lhotse: { a: 'middle', dx: '0', dy: '1.3em' },
+  'Lobuche East': { a: 'middle', dx: '0', dy: '-0.75em' },
+  Taboche: { a: 'end', dx: '-0.55em', dy: '0.35em' },
+};
+const PEAK_SKIP = new Set(['Changtse']);
+
+const layers = ids.map((id) => {
+  const r = routeById(id);
+  const segs = routeSegments(r);
+  const { nights, tops } = routeStops(r);
+  const m = routeMeasure(r);
+  return {
+    id, r, color: COLOR[id], short: SHORT[id], m, nights, tops: tops.filter((t) => !nights.includes(t)),
+    lines: segs,
+    nightCount: r.days.slice(1).map((d) => d.stop),
+  };
+});
+// Each segment's path is drawn once in <defs>; the layers reuse it (casing, edge and line) with <use>.
+const all = [...new Set(layers.flatMap((l) => l.lines.map((x) => x.seg)))];
+const ref = (seg: string) => `#rm-${seg.replace(/[^a-z0-9-]/g, '-')}`;
+const defs = all.map((seg) => ({ id: ref(seg).slice(1), d: pathD(legLine({ seg, rev: false, hike: false, approx: false })) }));
+const usedBy = (seg: string) => layers.filter((l) => l.lines.some((x) => x.seg === seg)).map((l) => l.id);
+// Lines only on the Cho La route first, so where its trail runs beside a shared one (above Lobuche) it goes under.
+const ORDER = ['gokyo-cho-la-ebc', 'gokyo', 'classic'];
+const compareLines = all.map((seg) => {
+  const by = usedBy(seg);
+  const line = layers.flatMap((l) => l.lines).find((x) => x.seg === seg)!;
+  const core = by.includes('classic') ? 'classic' : by.includes('gokyo') ? 'gokyo' : by[0];
+  return { ...line, core, edge: by.includes('gokyo-cho-la-ebc') && core !== 'gokyo-cho-la-ebc' };
+}).sort((a, b) => ORDER.indexOf(a.core) - ORDER.indexOf(b.core));
+const COMPARE_LABELS = ['lukla', 'namche', 'tengboche', 'dingboche', 'lobuche', 'kala-patthar', 'ebc', 'machhermo', 'gokyo', 'gokyo-ri', 'cho-la', 'dzongla'];
+
+const dot = (id: string, kind: 'night' | 'top', color: string) => {
+  const [x, y] = project(stop(id).lon, stop(id).lat);
+  return { id, x, y, kind, color };
+};
+const label = (id: string) => {
+  const L = LABEL[id] ?? { a: 'start' as const, dx: 0.6, dy: 0.35 };
+  const [x, y] = project(stop(id).lon, stop(id).lat);
+  const text = L.text ?? stop(id).name.replace(/ Bazaar$/, '');
+  const title = `${stop(id).name}, ${fmt(stop(id).alt)} m`;
+  const base = { x, y, text, title, minor: L.minor };
+  return L.ph ? [{ ...base, ...L, cls: 'rm-dk' }, { ...base, ...L.ph, cls: 'rm-ph' }] : [{ ...base, ...L, cls: '' }];
+};
+const peaks = MAP.peaks.filter((p) => !PEAK_SKIP.has(p.name)).map((p) => ({ ...p, xy: project(p.lon, p.lat), minor: PEAK_MINOR.has(p.name), at: PEAK_LABEL[p.name] ?? { a: 'start' as const, dx: '0.55em', dy: '0.35em' } }));
+const km = (n: number) => fmt(Math.round(n));
+const hm = (n: number) => fmt(Math.round(n / 100) * 100);
+const list = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}` : xs[0] ?? '');
+const nightsText = (l: (typeof layers)[number]) => {
+  const order: string[] = [];
+  const n = new Map<string, number>();
+  for (const s of l.nightCount) { if (!n.has(s)) order.push(s); n.set(s, (n.get(s) ?? 0) + 1); }
+  return order.map((s) => `${stop(s).name.replace(/ Bazaar$/, '')}${n.get(s)! > 1 ? ` (${n.get(s)})` : ''}`).join(', ');
+};
+const shown = (id: string) => id === active;
+---
+<figure class="rm" data-route-map data-active={active}>
+  <div class="rm-grid">
+    <div class="rm-frame">
+      <Image src={base} widths={[480, 720, 960, 1280, 1600]} sizes="(max-width: 700px) calc(100vw - 32px), 620px" alt="Relief map of the Khumbu valley from Lukla to Everest Base Camp and the Gokyo valley" loading="lazy" decoding="async" />
+      <svg viewBox={`0 0 ${MAP.width} ${MAP.height}`} aria-hidden="true">
+        <defs>{defs.map((x) => <path id={x.id} d={x.d} />)}</defs>
+        <g class="rm-peaks">
+          {peaks.map((p) => (
+            <g class:list={{ 'rm-minor': p.minor }}>
+              <path d={`M${p.xy[0]} ${p.xy[1] - 13}l-12 21h24z`} fill="#55656D" />
+              <text x={p.xy[0]} y={p.xy[1]} dx={p.at.dx} dy={p.at.dy} text-anchor={p.at.a} class="rm-pk">{p.name}</text>
+            </g>
+          ))}
+        </g>
+        {layers.map((l) => (
+          <g data-r={l.id} display={shown(l.id) ? 'inline' : 'none'}>
+            {l.lines.map((x) => <use href={ref(x.seg)} class:list={['rm-case', { 'rm-hike': x.hike }]} />)}
+            {l.lines.map((x) => <use href={ref(x.seg)} class:list={['rm-line', { 'rm-hike': x.hike, 'rm-approx': x.approx }]} stroke={l.color} />)}
+            {l.tops.map((id) => dot(id, 'top', l.color)).map((d) => <circle cx={d.x} cy={d.y} r="12" fill={d.color} class="rm-dot" />)}
+            {l.nights.map((id) => dot(id, 'night', l.color)).map((d) => <circle cx={d.x} cy={d.y} r="12" fill="#FFFFFF" class="rm-dot rm-night" style={`stroke: ${d.color}`} />)}
+            {[...l.nights, ...l.tops].flatMap(label).map((t) => <text x={t.x} y={t.y} dx={`${t.dx}em`} dy={`${t.dy}em`} text-anchor={t.a} class:list={['rm-l', t.cls, { 'rm-minor': t.minor }]}><title>{t.title}</title>{t.text}</text>)}
+          </g>
+        ))}
+        {compare && (
+          <g data-r="compare" display={shown('compare') ? 'inline' : 'none'}>
+            {compareLines.map((x) => <use href={ref(x.seg)} class:list={['rm-case', { 'rm-hike': x.hike }]} />)}
+            {compareLines.filter((x) => x.edge).map((x) => <use href={ref(x.seg)} class:list={['rm-edge', { 'rm-hike': x.hike }]} stroke={COLOR['gokyo-cho-la-ebc']} />)}
+            {compareLines.map((x) => <use href={ref(x.seg)} class:list={['rm-line', { 'rm-hike': x.hike, 'rm-approx': x.approx }]} stroke={COLOR[x.core]} />)}
+            {COMPARE_LABELS.map((id) => dot(id, 'night', '#0F2430')).map((d) => <circle cx={d.x} cy={d.y} r="10" fill="#FFFFFF" class="rm-dot rm-night" style="stroke: #0F2430" />)}
+            {COMPARE_LABELS.flatMap(label).map((t) => <text x={t.x} y={t.y} dx={`${t.dx}em`} dy={`${t.dy}em`} text-anchor={t.a} class:list={['rm-l', t.cls, { 'rm-minor': t.minor }]}><title>{t.title}</title>{t.text}</text>)}
+          </g>
+        )}
+      </svg>
+    </div>
+    <div class="rm-side">
+      {layers.map((l) => (
+        <div data-r-panel={l.id} hidden={!shown(l.id)}>
+          <h3 class="rm-h">Route map: {l.short}</h3>
+          <dl class="rm-stats">
+            <div><dt>On foot</dt><dd>{km(l.m.km)} km</dd></div>
+            <div><dt>Total climb</dt><dd>{hm(l.m.up)} m</dd></div>
+            <div><dt>Days</dt><dd>{l.r.days.length}</dd></div>
+          </dl>
+          <p class="rm-p">Approximate figures, measured along the trails on the map. They include the acclimatization hikes{l.tops.length ? ` and the walks up to ${list(l.tops.filter((t) => stop(t).kind !== 'pass').map((t) => stop(t).name))}` : ''}.</p>
+          <p class="rm-p"><strong>Nights:</strong> {nightsText(l)}.</p>
+          <ul class="rm-key">
+            <li><span class="rm-k-line" style={`border-color: ${l.color}`}></span> Trail, one way</li>
+            <li><span class="rm-k-line rm-k-thin" style={`border-color: ${l.color}`}></span> Out-and-back hike</li>
+            {l.lines.some((x) => x.approx) && <li><span class="rm-k-line rm-k-dash" style={`border-color: ${l.color}`}></span> Ngozumpa glacier crossing: the path moves every season</li>}
+            <li><span class="rm-k-dot" style={`border-color: ${l.color}`}></span> Overnight stop</li>
+            {l.tops.length > 0 && <li><span class="rm-k-dot" style={`border-color: ${l.color}; background: ${l.color}`}></span> {l.tops.some((t) => stop(t).kind === 'pass') ? 'Summit, viewpoint or pass' : 'Summit or viewpoint'}</li>}
+          </ul>
+          <a class="btn btn-dark rm-gpx" href={gpxHref(l.id)} download>Download GPX</a>
+          <p class="rm-p rm-small">One track per walking day and a waypoint for every stop, for phone apps and GPS units. For planning: follow the trail and local advice on the ground.</p>
+        </div>
+      ))}
+      {compare && (
+        <div data-r-panel="compare" hidden={!shown('compare')}>
+          <h3 class="rm-h">Route map: all three routes</h3>
+          <ul class="rm-key">
+            {layers.map((l) => <li><span class="rm-k-line" style={`border-color: ${l.color}`}></span> {l.short}: about {km(l.m.km)} km, {l.r.days.length} days</li>)}
+            <li><span class="rm-k-line" style="border-color: #0F2430; box-shadow: 0 0 0 2px #C2410C"></span> Orange edge: also on the Gokyo, Cho La and EBC route</li>
+          </ul>
+          <p class="rm-p">All three start and end on the same trail between Lukla and Namche. The Gokyo routes leave it above Namche; the Cho La route crosses to the Everest side and comes back down the classic trail.</p>
+          <p class="rm-p">GPX: {layers.map((l, k) => <>{k > 0 && (k === layers.length - 1 ? ' and ' : ', ')}<a href={gpxHref(l.id)} download style="text-decoration: underline">{l.short}</a></>)}.</p>
+        </div>
+      )}
+      <p class="rm-attr">Trails: <a href="https://www.openstreetmap.org/copyright" rel="noopener">{ATTRIBUTION.osm}</a> (data of {ATTRIBUTION.osmDate.slice(0, 10)}). Relief and heights: Copernicus GLO-30 DEM, {ATTRIBUTION.dem}.</p>
+    </div>
+  </div>
+</figure>
+
+<style>
+  .rm { margin: 0; }
+  .rm-grid { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+  .rm-frame { position: relative; flex: 1 1 520px; max-width: 640px; min-width: 0; aspect-ratio: 1600 / 2008; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: #EEF2EF; }
+  .rm-frame :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .rm-frame svg { position: absolute; inset: 0; width: 100%; height: 100%; font-family: var(--sans); }
+  .rm-side { flex: 1 1 300px; min-width: 0; font-family: var(--sans); }
+  .rm-h { margin: 0 0 12px; font-size: 22px; line-height: 1.25; }
+  .rm-stats { display: flex; flex-wrap: wrap; gap: 6px 28px; margin: 0 0 14px; }
+  .rm-stats dt { font-size: 14px; color: var(--muted); }
+  .rm-stats dd { margin: 2px 0 0; font-weight: 800; font-size: 22px; font-variant-numeric: tabular-nums; }
+  .rm-p { margin: 0 0 12px; font-family: var(--serif); font-size: 16px; line-height: 1.5; color: var(--muted-2); }
+  .rm-small { font-size: 14px; color: var(--muted); }
+  .rm-key { list-style: none; margin: 0 0 16px; padding: 0; font-size: 15px; display: grid; gap: 8px; }
+  .rm-key li { display: flex; gap: 10px; align-items: center; }
+  .rm-k-line { flex: none; width: 26px; border-top: 4px solid; }
+  .rm-k-thin { border-top-width: 2.5px; }
+  .rm-k-dash { border-top-style: dashed; }
+  .rm-k-dot { flex: none; width: 10px; height: 10px; margin: 0 8px; border: 2.5px solid; border-radius: 50%; background: #FFFFFF; }
+  .rm-gpx { margin: 2px 0 10px; font-size: 15px; }
+  .rm-attr { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--line-soft); font-size: 13px; line-height: 1.5; color: var(--muted); }
+  .rm-attr a { text-decoration: underline; color: inherit; }
+
+  .rm-case { fill: none; stroke: #FFFFFF; stroke-width: 17; stroke-linejoin: round; stroke-linecap: round; opacity: 0.9; }
+  .rm-case.rm-hike { stroke-width: 12; }
+  .rm-edge { fill: none; stroke-width: 17; stroke-linejoin: round; stroke-linecap: round; }
+  .rm-edge.rm-hike { stroke-width: 12; }
+  .rm-line { fill: none; stroke-width: 8; stroke-linejoin: round; stroke-linecap: round; }
+  .rm-line.rm-hike { stroke-width: 5; }
+  .rm-line.rm-approx { stroke-dasharray: 16 12; stroke-linecap: butt; }
+  .rm-dot { stroke: #FFFFFF; stroke-width: 4; }
+  .rm-night { stroke-width: 6; }
+  .rm-l { font-size: 34px; font-weight: 650; fill: #0F2430; paint-order: stroke; stroke: rgba(255, 255, 255, 0.92); stroke-width: 0.28em; stroke-linejoin: round; }
+  .rm-pk { font-size: 27px; font-weight: 500; fill: #3E525C; paint-order: stroke; stroke: rgba(255, 255, 255, 0.85); stroke-width: 0.25em; stroke-linejoin: round; }
+  .rm-ph { display: none; }
+  @media (max-width: 700px) {
+    .rm-dk { display: none; }
+    .rm-ph { display: inline; }
+    .rm-l { font-size: 54px; }
+    .rm-pk { font-size: 44px; }
+    .rm-minor { display: none; }
+    .rm-line { stroke-width: 12; }
+    .rm-line.rm-hike { stroke-width: 8; }
+    .rm-case, .rm-edge { stroke-width: 24; }
+    .rm-dot { r: 17px; }
+    .rm-stats dd { font-size: 20px; }
+  }
+</style>
+
+<script>
+  // Follow the route buttons of the page (see the comment at the top of this component).
+  // The page also keeps the current view in <html data-route-current>, in case its script ran before this one.
+  const apply = (id: string) => {
+    for (const map of document.querySelectorAll<HTMLElement>('[data-route-map]')) {
+      if (!map.querySelector(`[data-r-panel="${id}"]`)) continue;
+      map.dataset.active = id;
+      map.querySelectorAll<SVGGElement>('g[data-r]').forEach((g) => g.setAttribute('display', g.dataset.r === id ? 'inline' : 'none'));
+      map.querySelectorAll<HTMLElement>('[data-r-panel]').forEach((p) => { p.hidden = p.dataset.rPanel !== id; });
+    }
+  };
+  document.addEventListener('route-view', (e) => apply((e as CustomEvent<string>).detail));
+  if (document.documentElement.dataset.routeCurrent) apply(document.documentElement.dataset.routeCurrent);
+</script>

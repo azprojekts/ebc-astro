@@ -36,6 +36,13 @@ const ogAlt = image ? imageAlt : DEFAULT_OG_ALT;
 const isoDate = (d: Date) => d.toISOString().replace(/\.\d{3}Z$/, '+00:00');
 const showModified = ogType === 'article' && published && modified && modified.getTime() > published.getTime();
 const nav = Object.entries(HUB_INFO).map(([slug, h]) => ({ href: `/${slug}/`, label: h.nav, active: slug === activeHub }));
+// Header (decision D-R5): "Start here" became "Routes", the hub of the route pages; the classic route page
+// /everest-base-camp-trek/ is one of them and stays in the footer, the start page and the hub.
+const headerNav = [
+  { href: '/everest-region-trek-routes/', label: 'Routes', active: activeHub === 'routes' || activeHub === 'everest-base-camp-trek' },
+  ...nav.filter((n) => n.href !== '/everest-base-camp-trek/'),
+];
+const footerNav = [{ href: '/everest-region-trek-routes/', label: 'Routes', active: false }, ...nav];
 const ld = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 ---
 <!doctype html>
@@ -95,7 +102,7 @@ const ld = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
       EBC Trek Guide
     </a>
     <nav class="nav" aria-label="Main">
-      {nav.map((n) => <a href={n.href} aria-current={n.active ? 'page' : undefined}>{n.label}</a>)}
+      {headerNav.map((n) => <a href={n.href} aria-current={n.active ? 'page' : undefined}>{n.label}</a>)}
       <a href="/tools/" style="color: var(--accent)" aria-current={Astro.url.pathname.startsWith('/tools/') ? 'page' : undefined}>Tools</a>
     </nav>
     <a href="/search/" aria-label="Search" class="search-btn">
@@ -113,7 +120,7 @@ const ld = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
       <p style="margin: 10px 0 0; line-height: 1.6; max-width: 340px">Independent notes on the Everest Base Camp trek, since 2010.</p>
     </div>
     <nav aria-label="Footer">
-      {nav.map((n) => <a href={n.href}>{n.label}</a>)}
+      {footerNav.map((n) => <a href={n.href}>{n.label}</a>)}
       <a href="/articles/">All articles</a><a href="/tools/">Tools</a>
       <a href="/author/alberts/">About</a><a href="/privacy/">Privacy</a>
       <button type="button" data-consent-open>Cookie settings</button>

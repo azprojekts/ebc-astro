@@ -1,0 +1,90 @@
+---
+// Routes hub, short version (step 12.7, decision D-R10): an introduction, the three routes compared from the data,
+// and links to the route pages that exist. Step 12.9 adds the route chooser and "Why altitudes differ".
+import Base from '../layouts/Base.astro';
+import RouteMap from '../components/RouteMap.astro';
+import pages from '../data/khumbu/pages.json';
+import { stop, fmt, LAST_CHECKED } from '../lib/khumbu';
+import { passesBetween } from '../lib/khumbu-graph';
+import { routeById, routeMeasure } from '../lib/khumbu-tracks';
+import { routesHubLd } from '../lib/ld';
+
+const HUB = pages.find((p) => p.id === 'routes')!;
+const description = 'Three ways to the high Khumbu from Lukla: the classic trail to Everest Base Camp, the Gokyo Lakes, and both joined over the Cho La pass. Days, distance, climb and highest points compared.';
+const ORDER = ['classic', 'gokyo', 'gokyo-cho-la-ebc'];
+const BLURB: Record<string, string> = {
+  classic: 'Up the Khumbu valley to Base Camp and Kala Patthar and back the same way. The most direct and the busiest.',
+  gokyo: 'Up the quieter Gokyo valley to the lakes and Gokyo Ri, with no high pass. The shortest of the three.',
+  'gokyo-cho-la-ebc': 'Up the Gokyo valley, over Cho La into the Khumbu, to Base Camp and Kala Patthar, and down the classic trail. Both valleys, one hard day.',
+};
+const rows = ORDER.map((id) => {
+  const r = routeById(id);
+  const page = pages.find((p) => (p as { route?: string }).route === id)!;
+  const m = routeMeasure(r);
+  const nights = r.days.slice(1).map((d) => stop(d.stop));
+  const topNight = nights.reduce((a, b) => (b.alt > a.alt ? b : a));
+  const tops = r.days.flatMap((d, i) => [
+    ...((d as { hikes?: string[] }).hikes ?? []),
+    ...(i && r.days[i - 1].stop !== d.stop ? passesBetween(r.days[i - 1].stop, d.stop).map((p) => p.id) : []),
+  ]).map((s) => stop(s));
+  const top = tops.reduce((a, b) => (b.alt > a.alt ? b : a), topNight);
+  const pass = tops.find((s) => s.kind === 'pass');
+  const live = page.status === 'existing' || page.status === 'built' || page.status === 'live';
+  return { id, name: page.title, href: live ? `/${page.slug}/` : undefined, days: r.days.length, km: m.km, up: m.up, topNight, top, pass };
+});
+const short = (n: string) => n.replace(/ Bazaar$/, '');
+const jsonLd = routesHubLd(Astro.site!, { path: `/${HUB.slug}/`, name: 'Routes', description, items: rows.filter((x) => x.href).map((x) => ({ name: x.name, path: x.href! })) });
+---
+<Base title={`${HUB.title} | Everest Base Camp Trek Guide`} description={description} activeHub="routes" jsonLd={jsonLd}>
+  <div class="wrap" style="padding-top: 40px">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span>Routes</span></nav>
+    <div style="max-width: 900px; margin-top: 28px">
+      <div class="kicker">Routes</div>
+      <h1 class="h-display" data-pagefind-meta="title" style="margin: 14px 0 18px; font-size: clamp(36px, 4.6vw, 54px)">{HUB.title}</h1>
+      <p class="lede" data-pagefind-body style="font-family: var(--serif); font-size: 20px; line-height: 1.5; color: var(--muted-2); margin: 0">All three routes start and end in Lukla and share the first two days to Namche Bazaar. From there the classic trail follows the Khumbu valley to Everest Base Camp, the Gokyo route turns up the next valley to the west, and the third joins the two over the Cho La pass.</p>
+    </div>
+  </div>
+
+  <div class="wrap" style="padding-top: 36px; padding-bottom: 80px">
+    <div class="rh-table" role="region" aria-label="The three routes compared" tabindex="0">
+      <table>
+        <thead>
+          <tr><th scope="col">Route</th><th scope="col">Days</th><th scope="col">On foot</th><th scope="col">Total climb</th><th scope="col">Highest night</th><th scope="col">Highest point</th><th scope="col">Pass</th></tr>
+        </thead>
+        <tbody>
+          {rows.map((x) => (
+            <tr>
+              <th scope="row">{x.href ? <a href={x.href}>{x.name}</a> : x.name}<span class="rh-blurb">{BLURB[x.id]}</span></th>
+              <td>{x.days}</td>
+              <td>{fmt(Math.round(x.km))}&nbsp;km</td>
+              <td>{fmt(Math.round(x.up / 100) * 100)}&nbsp;m</td>
+              <td>{short(x.topNight.name)}, {fmt(x.topNight.alt)}&nbsp;m</td>
+              <td>{short(x.top.name)}, {fmt(x.top.alt)}&nbsp;m</td>
+              <td>{x.pass ? `${x.pass.name}, ${fmt(x.pass.alt)} m` : 'None'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="rh-note">Distance and climb include the acclimatization walks and the side trips to the viewpoints, measured on the same trails as the map below. Data checked {LAST_CHECKED}.</p>
+
+    <section style="margin-top: 48px">
+      <h2 style="font-family: var(--sans); font-weight: 800; font-size: 28px; margin: 0 0 18px">The three routes on the map</h2>
+      <RouteMap routes={ORDER} active="compare" compare />
+      <p class="rh-note" style="margin-top: 18px">Compare the nights and the height gained each day in the <a href="/tools/elevation-profile/#route=compare">elevation profile</a>, or test your own pace in the <a href="/tools/acclimatization-planner/">acclimatization planner</a>.</p>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .rh-table { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+  .rh-table table { width: 100%; min-width: 820px; border-collapse: collapse; font-family: var(--sans); font-size: 15px; font-variant-numeric: tabular-nums; }
+  .rh-table th, .rh-table td { padding: 14px 16px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line-soft); }
+  .rh-table thead th { font-size: 13px; font-weight: 600; color: var(--muted); background: #F5F7F6; }
+  .rh-table tbody tr:last-child > * { border-bottom: 0; }
+  .rh-table tbody th { width: 34%; font-weight: 800; font-size: 17px; }
+  .rh-table tbody th a { text-decoration: underline; text-underline-offset: 3px; }
+  .rh-blurb { display: block; margin-top: 6px; font-family: var(--serif); font-weight: 400; font-size: 15px; line-height: 1.45; color: var(--muted-2); }
+  .rh-note { font-family: var(--serif); font-size: 16px; line-height: 1.55; color: var(--muted-2); margin: 14px 0 0; max-width: 860px; }
+  .rh-note a { text-decoration: underline; }
+</style>

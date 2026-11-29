@@ -6,6 +6,10 @@ updatedDate: '2026-11-29'
 type: post
 layout: article
 hub: altitude-sickness
+routes:
+- classic
+- gokyo
+- gokyo-cho-la-ebc
 categories:
 - acclimatization
 - altitude-sickness

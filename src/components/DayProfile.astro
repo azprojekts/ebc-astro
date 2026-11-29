@@ -1,0 +1,166 @@
+---
+// Height along the way for one day (or a whole route), from the measured trail lines: distance on the x axis,
+// altitude on the y axis. The line and grid are an SVG stretched to the box; dots and labels are HTML placed in
+// percent, so their text stays the same size on a phone and on a wide screen.
+import { profileOf, type Leg } from '../lib/khumbu-tracks';
+import { stop, fmt } from '../lib/khumbu';
+
+interface Props {
+  legs: Leg[];
+  label: string; // for screen readers: what this profile shows
+  height?: number;
+  days?: { km: number; n: number }[]; // whole-route profile: where each day ends
+  only?: string[]; // label only these stops (default: start, end, passes, hike tops and villages that fit)
+  names?: boolean; // names only, without altitudes (the whole-route profile, where labels are crowded)
+}
+const { legs, label, height = 150, days, only, names = false } = Astro.props;
+const { pts, marks } = profileOf(legs);
+const total = pts[pts.length - 1]?.[0] ?? 0;
+const eles = pts.map((p) => p[1]);
+const minE = Math.min(...eles);
+const maxE = Math.max(...eles);
+// at least 600 m of height on a day profile, so a gentle day looks gentle; room above the line for labels
+const span = Math.max(days ? 1200 : 600, maxE - minE);
+const lo = Math.floor((minE - span * 0.08) / 100) * 100;
+const hi = minE + span * 1.4;
+const X = (km: number) => +((km / (total || 1)) * 100).toFixed(2);
+const Y = (e: number) => +(((hi - e) / (hi - lo)) * 100).toFixed(2);
+
+// The drawn line is simplified to about half a pixel at 720 px wide (the full lines would make the page heavy).
+const W = 720;
+function simplify(p: [number, number][], tol: number): [number, number][] {
+  if (p.length < 3) return p;
+  const [ax, ay] = p[0];
+  const [bx, by] = p[p.length - 1];
+  const len = Math.hypot(bx - ax, by - ay) || 1e-9;
+  let at = 0;
+  let max = -1;
+  for (let k = 1; k < p.length - 1; k++) {
+    const d = Math.abs((by - ay) * p[k][0] - (bx - ax) * p[k][1] + bx * ay - by * ax) / len;
+    if (d > max) { max = d; at = k; }
+  }
+  if (max <= tol) return [p[0], p[p.length - 1]];
+  return [...simplify(p.slice(0, at + 1), tol).slice(0, -1), ...simplify(p.slice(at), tol)];
+}
+const px = simplify(pts.map(([k, e]) => [(X(k) / 100) * W, (Y(e) / 100) * height] as [number, number]), 0.5);
+const path = px.map(([x, y], i) => `${i ? 'L' : 'M'}${((x / W) * 1000).toFixed(1)} ${((y / height) * 100).toFixed(2)}`).join('');
+const area = `${path}L1000 100L0 100Z`;
+
+const tickStep = [100, 200, 250, 500, 1000].find((s) => (hi - lo) / s <= height / 30) ?? 1000;
+const yTicks = [] as number[];
+for (let a = Math.ceil(lo / tickStep) * tickStep; a < hi; a += tickStep) yTicks.push(a);
+const kmStep = total > 60 ? 20 : total > 24 ? 5 : total > 9 ? 2 : 1;
+const xTicks = [] as number[];
+for (let k = 0; k <= total + 1e-6; k += kmStep) xTicks.push(k);
+const eleAt = (km: number) => pts.reduce((b, p) => (Math.abs(p[0] - km) < Math.abs(b[0] - km) ? p : b), pts[0])[1];
+
+// Labels: one per stop (the first time it is passed), most important first. Each goes above its point, below
+// it, or higher above it: the first place where it crosses neither the line nor a label already placed. Done
+// twice, for a plot about 640 px wide (desk) and 300 px wide (phone).
+type Cand = { id: string; km: number; pri: number };
+const seen = new Set<string>();
+const cands: Cand[] = [];
+marks.forEach((m, i) => {
+  if (seen.has(m.id)) return;
+  seen.add(m.id);
+  const kind = stop(m.id).kind;
+  const end = i === marks.length - 1 || i === 0;
+  const pri = kind === 'pass' || kind === 'summit' || kind === 'camp' || (kind === 'viewpoint' && !end) ? 3 : end ? 2 : 1;
+  if (only && !only.includes(m.id)) return;
+  cands.push({ id: m.id, km: m.km, pri });
+});
+const text = (id: string) => `${stop(id).name.replace(/ Bazaar$/, '').replace(/ \(.*\)$/, '')}${names ? '' : ` ${fmt(stop(id).alt)}\u00a0m`}`;
+const SLOTS = [
+  { pos: 'up', top: -22, bottom: -7 },
+  { pos: 'down', top: 8, bottom: 23 },
+  { pos: 'up2', top: -41, bottom: -26 },
+] as const;
+type Placed = { id: string; a: number; b: number; t: number; u: number; pos: string };
+function place(widthPx: number) {
+  const kept: Placed[] = [];
+  for (const c of [...cands].sort((p, q) => q.pri - p.pri || p.km - q.km)) {
+    const w = ((text(c.id).length * 6.4 + 8) / widthPx) * 100;
+    const x = X(c.km);
+    const [a, b] = x < w / 2 ? [0, w] : x > 100 - w / 2 ? [100 - w, 100] : [x - w / 2, x + w / 2];
+    const y = (Y(eleAt(c.km)) / 100) * height;
+    const line = pts.filter(([k]) => X(k) >= a && X(k) <= b).map(([, e]) => (Y(e) / 100) * height);
+    const fits = (s: (typeof SLOTS)[number], strict: boolean) => {
+      const [t, u] = [y + s.top, y + s.bottom];
+      if (t < -4 || u > height + 2) return false;
+      if (kept.some((k) => a < k.b && b > k.a && t < k.u && u > k.t)) return false;
+      return !strict || !line.some((ly) => ly > t - 2 && ly < u + 2);
+    };
+    // summits and passes would rather go higher than below the line, which leads away from them
+    const order = c.pri === 3 ? [SLOTS[0], SLOTS[2], SLOTS[1]] : SLOTS;
+    const s = order.find((q) => fits(q, true)) ?? (c.pri >= 2 ? order.find((q) => fits(q, false)) : undefined);
+    if (s) kept.push({ id: c.id, a, b, t: y + s.top, u: y + s.bottom, pos: s.pos });
+  }
+  return new Map(kept.map((k) => [k.id, k]));
+}
+const desk = place(640);
+const phone = place(300);
+const labels = cands.flatMap((c) => {
+  const d = desk.get(c.id);
+  const p = phone.get(c.id);
+  const one = (k: Placed, cls: string) => ({
+    ...c, x: X(c.km), y: Y(eleAt(c.km)), pos: k.pos, cls, top: c.pri === 3,
+    align: k.a === 0 ? 'l' : k.b === 100 ? 'r' : 'c',
+  });
+  if (d && p && d.pos === p.pos && (d.a === 0) === (p.a === 0) && (d.b === 100) === (p.b === 100)) return [one(d, '')];
+  return [...(d ? [one(d, 'dp-desk')] : []), ...(p ? [one(p, 'dp-phone')] : [])];
+});
+const dots = marks.filter((m, i) => marks.findIndex((n) => n.id === m.id) === i).map((m) => ({ x: X(m.km), y: Y(eleAt(m.km)), top: ['pass', 'summit', 'camp'].includes(stop(m.id).kind) }));
+---
+<figure class="dp" role="img" aria-label={label}>
+  <div class="dp-plot" style={`height: ${height}px`}>
+    <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
+      {yTicks.map((a) => <line x1="0" x2="1000" y1={Y(a)} y2={Y(a)} class="dp-grid" />)}
+      {(days ?? []).slice(0, -1).map((d) => <line x1={X(d.km) * 10} x2={X(d.km) * 10} y1="0" y2="100" class="dp-day" />)}
+      <path d={area} class="dp-area" />
+      <path d={path} class="dp-line" />
+    </svg>
+    {yTicks.map((a) => <span class="dp-yt" style={`top: ${Y(a)}%`}>{fmt(a)}</span>)}
+    {(days ?? []).map((d, i) => <span class="dp-dn" style={`left: ${X(((days![i - 1]?.km ?? 0) + d.km) / 2)}%`}>{d.n}</span>)}
+    {dots.map((d) => <span class:list={['dp-dot', { 'dp-dot-top': d.top }]} style={`left: ${d.x}%; top: ${d.y}%`}></span>)}
+    {labels.map((l) => (
+      <span class:list={['dp-lab', `dp-${l.align}-${l.pos}`, l.cls, { 'dp-top': l.top }]} style={`left: ${l.x}%; top: ${l.y}%`}>{text(l.id)}</span>
+    ))}
+  </div>
+  <div class="dp-x" aria-hidden="true">
+    {xTicks.map((k, i) => <span style={`left: ${X(k)}%`} class:list={{ 'dp-xr': X(k) > 96 }}>{k}{i === xTicks.length - 1 ? ' km' : ''}</span>)}
+  </div>
+</figure>
+
+<style>
+  .dp { margin: 0; font-family: var(--sans); font-variant-numeric: tabular-nums; }
+  .dp-plot { position: relative; margin-left: 46px; margin-right: 6px; }
+  .dp-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .dp-grid { stroke: #E3E9EB; stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .dp-day { stroke: #C9D3D7; stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+  .dp-area { fill: #DDF0EE; opacity: 0.7; }
+  .dp-line { fill: none; stroke: #0F2430; stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  .dp-yt { position: absolute; left: -46px; width: 40px; text-align: right; transform: translateY(-50%); font-size: 11px; color: #7A8A92; }
+  .dp-dn { position: absolute; bottom: 3px; transform: translateX(-50%); font-size: 11px; font-weight: 700; color: #7A8A92; }
+  .dp-dot { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: #FFFFFF; border: 2px solid #0F2430; box-sizing: border-box; }
+  .dp-dot-top { background: #C2410C; border-color: #FFFFFF; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; }
+  .dp-lab { position: absolute; white-space: nowrap; font-size: 12px; line-height: 15px; font-weight: 600; color: #0F2430; text-shadow: 0 0 3px #FFFFFF, 0 0 3px #FFFFFF, 0 0 2px #FFFFFF; }
+  .dp-top { color: #B23A0A; }
+  /* horizontal: c = centred on the point, l = starts at it, r = ends at it; vertical: up, down, up2 (higher up) */
+  .dp-c-up { transform: translate(-50%, -22px); }
+  .dp-l-up { transform: translate(-4px, -22px); }
+  .dp-r-up { transform: translate(calc(-100% + 4px), -22px); }
+  .dp-c-down { transform: translate(-50%, 8px); }
+  .dp-l-down { transform: translate(-4px, 8px); }
+  .dp-r-down { transform: translate(calc(-100% + 4px), 8px); }
+  .dp-c-up2 { transform: translate(-50%, -41px); }
+  .dp-l-up2 { transform: translate(-4px, -41px); }
+  .dp-r-up2 { transform: translate(calc(-100% + 4px), -41px); }
+  .dp-x { position: relative; height: 18px; margin: 4px 6px 0 46px; font-size: 11px; color: #7A8A92; }
+  .dp-x span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+  .dp-x span.dp-xr { transform: translateX(-100%); }
+  .dp-phone { display: none; }
+  @media (max-width: 600px) {
+    .dp-desk { display: none; }
+    .dp-phone { display: inline; }
+  }
+</style>

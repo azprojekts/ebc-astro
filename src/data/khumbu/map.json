@@ -1,0 +1,83 @@
+{
+ "west": 86.625,
+ "east": 86.945,
+ "south": 27.67,
+ "north": 28.025,
+ "width": 1600,
+ "height": 2008,
+ "osm": "2026-11-29T14:08:03Z",
+ "peaks": [
+  {
+   "name": "Ama Dablam",
+   "lon": 86.86043,
+   "lat": 27.8621,
+   "osm": "node/477904058"
+  },
+  {
+   "name": "Changtse",
+   "lon": 86.91519,
+   "lat": 28.02433,
+   "osm": "node/2677892526"
+  },
+  {
+   "name": "Cholatse",
+   "lon": 86.76518,
+   "lat": 27.91962,
+   "osm": "node/2526429858"
+  },
+  {
+   "name": "Everest",
+   "lon": 86.92521,
+   "lat": 27.98806,
+   "osm": "node/164979149"
+  },
+  {
+   "name": "Kangtega",
+   "lon": 86.81748,
+   "lat": 27.79302,
+   "osm": "node/9606342175"
+  },
+  {
+   "name": "Kongde Ri",
+   "lon": 86.64278,
+   "lat": 27.79301,
+   "osm": "node/274019561"
+  },
+  {
+   "name": "Lhotse",
+   "lon": 86.9325,
+   "lat": 27.96199,
+   "osm": "node/335376854"
+  },
+  {
+   "name": "Lobuche East",
+   "lon": 86.79174,
+   "lat": 27.95936,
+   "osm": "node/10731513040"
+  },
+  {
+   "name": "Nuptse",
+   "lon": 86.88696,
+   "lat": 27.96737,
+   "osm": "node/3696097628"
+  },
+  {
+   "name": "Pumori",
+   "lon": 86.82735,
+   "lat": 28.01585,
+   "osm": "node/2677892533"
+  },
+  {
+   "name": "Taboche",
+   "lon": 86.77937,
+   "lat": 27.89731,
+   "osm": "node/2526437540"
+  },
+  {
+   "name": "Thamserku",
+   "lon": 86.78521,
+   "lat": 27.78997,
+   "osm": "node/274028194"
+  }
+ ]
+}

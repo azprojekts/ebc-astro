@@ -6,6 +6,10 @@ updatedDate: '2011-03-30'
 type: page
 layout: gallery
 hub: everest-trekking-pictures
+routes:
+- classic
+- gokyo
+- gokyo-cho-la-ebc
 categories: []
 tags: []
 notice: none

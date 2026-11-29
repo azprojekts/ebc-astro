@@ -4,6 +4,7 @@ import Gallery from '../layouts/Gallery.astro';
 import Archive from '../layouts/Archive.astro';
 import { allPosts, categories, inCategory, listDescription, HUB_INFO, SITE_NAME, type Post } from '../lib/site';
 import { relatedMap } from '../lib/related';
+import pages from '../data/khumbu/pages.json';
 
 export async function getStaticPaths() {
   const posts = await allPosts();
@@ -13,7 +14,9 @@ export async function getStaticPaths() {
     const related = rel.get(post.id) ?? [];
     return { params: { slug: post.id }, props: { kind: 'post' as const, post, newer: posts[idx - 1], older: posts[idx + 1], related } };
   });
-  const catPaths = categories.map((cat) => ({ params: { slug: cat.slug }, props: { kind: 'category' as const, cat, list: inCategory(posts, cat.slug) } }));
+  // Category archives whose URL now belongs to a built route page (the classic route, step 12.8) are not generated here.
+  const routeOwned = new Set(pages.filter((p) => p.kind === 'route' && p.status === 'built').map((p) => p.slug));
+  const catPaths = categories.filter((cat) => !routeOwned.has(cat.slug)).map((cat) => ({ params: { slug: cat.slug }, props: { kind: 'category' as const, cat, list: inCategory(posts, cat.slug) } }));
   const clash = postPaths.find((p) => catPaths.some((c) => c.params.slug === p.params.slug));
   if (clash) throw new Error(`URL clash: /${clash.params.slug}/`);
   return [...postPaths, ...catPaths];
