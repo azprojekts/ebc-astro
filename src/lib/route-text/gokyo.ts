@@ -86,8 +86,8 @@ export const TEXT: RouteText = {
     h1: 'Gokyo Lakes and Gokyo Ri trek',
     description: 'Twelve days from Lukla up the quiet Gokyo valley to the turquoise lakes and Gokyo Ri, and back. Distance, climb and an elevation profile for every day, with a GPX file.',
     written: '2026-11-29', // set to the publishing date when the page goes live
-    cover: 'best-pictures-from-gokyo-ri/from-gokyo-ri-6.jpg',
-    coverAlt: 'Prayer flags on Gokyo Ri above the second and third Gokyo lakes',
+    cover: 'best-pictures-from-gokyo-ri/from-gokyo-ri-3.jpg', // Alberts's photo (confirmed 29 Nov 2026)
+    coverAlt: 'The third Gokyo lake from Gokyo Ri',
   },
   intro: INTRO,
   days: DAYS,
