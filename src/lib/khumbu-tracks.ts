@@ -50,19 +50,23 @@ export function gpxSlug(id: string): string {
 }
 export const gpxHref = (id: string) => `/gpx/${gpxSlug(id)}.gpx`;
 
-const prevStop = (r: Route, i: number) => (i === 0 ? (r as { start?: string }).start : r.days[i - 1].stop);
+export const prevStop = (r: Route, i: number) => (i === 0 ? (r as { start?: string }).start : r.days[i - 1].stop);
 
 /** The legs walked on day i, in order: from last night's stop through any via stops, with each hike walked out
  *  and back where it starts (before leaving, on the way, or after arrival). Rest days without a hike: []. */
 export function dayLegs(r: Route, i: number): Leg[] {
-  const d = r.days[i] as { stop: string; via?: string[]; hikes?: string[] };
-  const prev = prevStop(r, i);
+  return legsFor(prevStop(r, i), r.days[i]);
+}
+
+/** The same for any day: last night's stop, tonight's stop, via stops and hikes (used for the classic route's
+ *  day 8-9 variants, which are not in routes.json). */
+export function legsFor(prev: string | undefined, d: { stop: string; via?: string[]; hikes?: string[] }): Leg[] {
   if (!prev) return [];
   const pts = [prev, ...(d.via ?? []), d.stop];
   const at = new Map<number, string[]>();
   for (const h of d.hikes ?? []) {
     const k = [pts.length - 1, ...pts.keys()].find((n) => HIKES.has(`${pts[n]}|${h}`));
-    if (k === undefined) throw new Error(`${r.id} day ${i}: no hike segment to ${h}`);
+    if (k === undefined) throw new Error(`${prev} to ${d.stop}: no hike segment to ${h}`);
     at.set(k, [...(at.get(k) ?? []), HIKES.get(`${pts[k]}|${h}`)!]);
   }
   const legs: Leg[] = [];
@@ -105,7 +109,11 @@ const add = (a: Measure, b: Measure): Measure => ({ km: a.km + b.km, up: a.up + 
 const ZERO: Measure = { km: 0, up: 0, down: 0 };
 
 export function dayMeasure(r: Route, i: number): Measure {
-  return dayLegs(r, i).reduce((m, l) => {
+  return measureLegs(dayLegs(r, i));
+}
+
+export function measureLegs(legs: Leg[]): Measure {
+  return legs.reduce((m, l) => {
     const t = TRACKS[l.seg];
     return add(m, { km: t.km, up: l.rev ? t.down : t.up, down: l.rev ? t.up : t.down });
   }, ZERO);

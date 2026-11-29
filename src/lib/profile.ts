@@ -8,8 +8,14 @@ import { DAYS, PLANS, type Day, type Hike, type PlanId } from './route';
 import { stop, fmt } from './khumbu';
 import { passesBetween } from './khumbu-graph';
 import { decode, evaluate, routePlan } from './planner';
+import { dayMeasure, legsFor, measureLegs, routeById, type Measure } from './khumbu-tracks';
 
-export interface Card { label: string; title: string; note: string; over: boolean; sleepTxt: string; change: string; high: string; time: string }
+// Measured on the trail lines (src/data/khumbu/tracks.json, the same as the GPX files): distance to 0.1 km,
+// climb and descent to 10 m. Walking times stay the published ones.
+const r10 = (n: number) => fmt(Math.round(n / 10) * 10);
+const walk = (m: Measure) => (m.km < 0.05 ? { km: '', climb: '' } : { km: `${m.km.toFixed(1)} km`, climb: `+${r10(m.up)} / \u2212${r10(m.down)} m` });
+
+export interface Card { label: string; title: string; note: string; over: boolean; sleepTxt: string; change: string; high: string; time: string; km: string; climb: string }
 export interface Spike { variant?: string; kind: 'hike' | 'pass'; x: number; from: number; to: number; label: string; color: string; anchor: 'start' | 'end' | 'middle'; dx: number }
 export interface RouteProfile {
   id: string; button: string; aria: string; n: number; step: number; sel: number;
@@ -48,12 +54,15 @@ function classic(): RouteProfile {
   const X = xOf(step);
   const ids = Object.keys(PLANS) as PlanId[];
   const daysFor = (plan: PlanId) => DAYS.map((d, i) => ({ ...d, ...(i === 8 ? PLANS[plan].d8 : i === 9 ? PLANS[plan].d9 : {}), i }) as Day & { i: number });
+  const CL = routeById('classic');
   const card = (d: Day & { i: number }, prev?: Day): Card => {
     const gain = prev ? d.sleep - prev.sleep : 0;
     const h = top(d.hikes ?? []);
+    const m = measureLegs(legsFor(d.i ? CL.days[d.i - 1].stop : undefined, { stop: CL.days[d.i].stop, hikes: (d.hikes ?? []).map((x) => x.id!) }));
     return {
+      ...walk(m),
       label: `Day ${d.i}${d.rest ? ' (rest day)' : ''}`, title: d.title, note: d.note, over: !!prev && isOver(gain, prev.sleep, d.sleep),
-      sleepTxt: `${fmt(d.sleep)} m`, change: !prev ? '—' : signed(gain), high: h ? `${h.name}, ${fmt(h.alt)}\u00a0m` : '', time: d.time ?? '',
+      sleepTxt: `${fmt(d.sleep)} m`, change: !prev ? '—' : signed(gain), high: h ? `${h.name}, ${fmt(h.alt)}\u00a0m` : '', time: d.time ?? range(CL.days[d.i].hours, ' h'),
     };
   };
   const cards = Object.fromEntries(ids.map((p) => { const ds = daysFor(p); return [p, ds.map((d, i) => card(d, ds[i - 1]))]; }));
@@ -120,11 +129,11 @@ function fromData(id: string, button: string, aria: string, sel: number): RouteP
         ? `On arrival, a walk up to ${h.name} (${fmt(h.alt)} m) and back.`
         : `${h.name} (${fmt(h.alt)} m) from ${short(prev.name)} first, then on to ${short(s.name)}.`);
     }
-    if (d.km || d.hours) notes.push(`About ${[range(d.km, ' km'), range(d.hours, ' h')].filter(Boolean).join(', ')} of walking.`);
-    else if (prev && prev.id !== s.id) notes.push('No published distance or walking time on file for this stage yet.');
+    if (prev && !d.hours && dayMeasure(r, i).km > 0) notes.push('No published walking time on file for this stage yet.');
     const dayHigh = top([...via.map((p) => ({ name: p.name, alt: p.alt })), ...hikes.map((h) => ({ name: h.name, alt: h.alt }))]);
     if (dayHigh) highs.push(dayHigh);
     cards.push({
+      ...walk(dayMeasure(r, i)),
       label: `Day ${i}${stay[i] ? ' (rest day)' : rest[i] ? ' (no height gain)' : ''}`, title, note: notes.join(' '), over: !!prev && isOver(gain, prev.alt, s.alt),
       sleepTxt: `${fmt(s.alt)} m`, change: prev ? signed(gain) : '—', high: dayHigh ? `${dayHigh.name}, ${fmt(dayHigh.alt)}\u00a0m` : '', time: range(d.hours, ' h'),
     });

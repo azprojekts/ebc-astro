@@ -6,10 +6,10 @@ import { stop, fmt, LAST_CHECKED } from './khumbu';
 
 export { fmt, LAST_CHECKED };
 
-export interface Hike { name: string; alt: number }
+export interface Hike { id?: string; name: string; alt: number }
 export interface Day { short: string; title: string; sleep: number; rest?: boolean; note: string; hikes?: Hike[]; time?: string }
 
-const hike = (id: string): Hike => ({ name: stop(id).name, alt: stop(id).alt });
+const hike = (id: string): Hike => ({ id, name: stop(id).name, alt: stop(id).alt });
 type Prose = Omit<Day, 'sleep' | 'hikes'> & { stop: string; hikes?: string[] };
 
 const PROSE: Prose[] = [

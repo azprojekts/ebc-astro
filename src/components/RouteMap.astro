@@ -220,7 +220,7 @@ const shown = (id: string) => id === active;
 
 <script>
   // Follow the route buttons of the page (see the comment at the top of this component).
-  // The page also keeps the current view in <html data-route-view>, in case its script ran before this one.
+  // The page also keeps the current view in <html data-route-current>, in case its script ran before this one.
   const apply = (id: string) => {
     for (const map of document.querySelectorAll<HTMLElement>('[data-route-map]')) {
       if (!map.querySelector(`[data-r-panel="${id}"]`)) continue;
@@ -230,5 +230,5 @@ const shown = (id: string) => id === active;
     }
   };
   document.addEventListener('route-view', (e) => apply((e as CustomEvent<string>).detail));
-  if (document.documentElement.dataset.routeView) apply(document.documentElement.dataset.routeView);
+  if (document.documentElement.dataset.routeCurrent) apply(document.documentElement.dataset.routeCurrent);
 </script>
