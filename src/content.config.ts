@@ -70,6 +70,7 @@ const evidence = defineCollection({
     published: z.array(z.object({ alt: z.number().int(), src: z.array(reference('sources')).min(1) })).min(1),
     note: z.string().optional(),
     review: z.string().optional(),
+    accepted: z.string().optional(), // a DEM difference over 50 m kept on purpose, with the decision
   }),
 });
 

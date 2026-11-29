@@ -1,5 +1,6 @@
 // Integrity checks for src/data/khumbu (stops, evidence, segments, routes, sources).
 // Runs before `astro build`; any error stops the build. Review notes are printed, not fatal.
+// A stop with "accepted" in evidence.json keeps a DEM difference over 50 m on purpose (still within ±150 m).
 //   node scripts/check-khumbu.mjs
 import { readFileSync } from 'node:fs';
 
@@ -60,7 +61,7 @@ for (const s of stops) {
   else {
     const d = s.alt - s.dem;
     if (Math.abs(d) > DEM_MAX) err(`${w}: ${s.alt} m is ${d > 0 ? '+' : ''}${d} m from the DEM (${s.dem} m), limit ±${DEM_MAX} m`);
-    else if (Math.abs(d) > DEM_NOTE) notes.push(`${s.name}: ${s.alt} m, DEM ${s.dem} m (${d > 0 ? '+' : ''}${d} m)`);
+    else if (Math.abs(d) > DEM_NOTE && !s.accepted) notes.push(`${s.name}: ${s.alt} m, DEM ${s.dem} m (${d > 0 ? '+' : ''}${d} m)`);
   }
   if (!(s.published ?? []).some((p) => p.alt === s.alt)) notes.push(`${s.name}: ${s.alt} m is not among the published values (${(s.published ?? []).map((p) => p.alt).join(', ')})`);
   if (s.review) notes.push(`${s.name}: ${s.review}`);
