@@ -8,12 +8,12 @@
       { "stop": "lukla" },
       { "stop": "phakding", "km": [8, 8], "hours": [3, 3], "src": ["weseektravel"] },
       { "stop": "namche", "km": [11, 11], "hours": [6, 6], "src": ["weseektravel"] },
-      { "stop": "namche", "hikes": ["hotel-everest-view"], "km": [6, 6], "hours": [4, 4], "src": ["weseektravel"] },
+      { "stop": "namche", "hikes": ["hotel-everest-view"], "km": [6, 6], "hours": [3, 4], "src": ["weseektravel", "marveltreks-namche"] },
       { "stop": "tengboche", "km": [10, 10], "hours": [5, 5], "src": ["weseektravel"] },
       { "stop": "dingboche", "km": [12, 12], "hours": [5, 5], "src": ["weseektravel"] },
       { "stop": "dingboche", "hikes": ["nangkartshang"], "hours": [3, 4], "src": ["weseektravel"] },
       { "stop": "lobuche", "km": [12, 12], "hours": [5, 5], "src": ["weseektravel"] },
-      { "stop": "gorak-shep", "hikes": ["ebc"], "km": [15, 15], "hours": [7, 8], "src": ["weseektravel"] },
+      { "stop": "gorak-shep", "hikes": ["ebc"], "km": [15, 15], "hours": [6, 9], "src": ["weseektravel"], "note": "Lobuche to Gorak Shep 2–4 h plus Base Camp and back 4–5 h, the same range as the elevation profile." },
       { "stop": "pheriche", "hikes": ["kala-patthar"], "km": [16, 16], "hours": [7, 8], "src": ["weseektravel"] },
       { "stop": "namche", "km": [15, 15], "hours": [6, 6], "src": ["weseektravel"] },
       { "stop": "lukla", "km": [19, 19], "hours": [6, 7], "src": ["weseektravel"] }
@@ -57,7 +57,7 @@
       { "stop": "thagnak", "km": [4.15, 5], "hours": [2, 5], "src": ["halfway", "himalayanpartner"] },
       { "stop": "dzongla", "km": [9.4, 10], "hours": [5, 8], "src": ["halfway", "followalice", "himalayanpartner"] },
       { "stop": "lobuche", "hours": [2, 3], "src": ["guidebook", "halfway"], "note": "The guidebook gives 2-3 h for the same trail the other way, Lobuche to Dzongla." },
-      { "stop": "gorak-shep", "hikes": ["ebc"], "km": [15, 15], "hours": [7, 8], "src": ["weseektravel"] },
+      { "stop": "gorak-shep", "hikes": ["ebc"], "km": [15, 15], "hours": [6, 9], "src": ["weseektravel"], "note": "Lobuche to Gorak Shep 2–4 h plus Base Camp and back 4–5 h, the same range as the elevation profile." },
       { "stop": "pheriche", "hikes": ["kala-patthar"], "km": [16, 16], "hours": [7, 8], "src": ["weseektravel"] },
       { "stop": "namche", "km": [15, 15], "hours": [6, 6], "src": ["weseektravel"] },
       { "stop": "lukla", "km": [19, 19], "hours": [6, 7], "src": ["weseektravel"] }

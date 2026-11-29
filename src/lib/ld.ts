@@ -96,7 +96,7 @@ export function articleLd(post: Post, site: URL, imageUrl?: string) {
 }
 
 /** Route pages (/everest-base-camp-via-gokyo-and-cho-la/ and later ones): Article under the routes hub. */
-export function routeLd(site: URL, o: { path: string; title: string; description: string; written: string; image?: string; hubName: string; hubPath: string }) {
+export function routeLd(site: URL, o: { path: string; title: string; description: string; written: string; image?: string; hubName: string; hubPath: string; items?: { name: string; list: { name: string; path: string }[] } }) {
   const url = abs(o.path, site);
   const ids = ldIds(site);
   return {
@@ -124,6 +124,13 @@ export function routeLd(site: URL, o: { path: string; title: string; description
         { name: o.hubName, url: abs(o.hubPath, site) },
         { name: o.title, url },
       ]),
+      ...(o.items ? [{
+        '@type': 'ItemList',
+        '@id': `${url}#articles`,
+        name: o.items.name,
+        numberOfItems: o.items.list.length,
+        itemListElement: o.items.list.map((x, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(x.path, site), name: x.name })),
+      }] : []),
     ],
   };
 }

@@ -14,8 +14,10 @@ import { routeLd } from '../lib/ld';
 import { AUTHOR_BIO_SHORT } from '../lib/site';
 import type { RouteText } from '../lib/route-text/types';
 
-interface Props { text: RouteText }
-const { text: T } = Astro.props;
+// `articles`: a list under the route, passed in the "articles" slot (the classic page keeps its hub's articles,
+// decision D-R4); its heading and items also go into the JSON-LD as an ItemList.
+interface Props { text: RouteText; activeHub?: string; articles?: { heading: string; list: { name: string; path: string }[] } }
+const { text: T, activeHub = 'routes', articles } = Astro.props;
 const PAGE = T.page;
 const r = routeById(PAGE.route);
 const photos = import.meta.glob<{ default: ImageMetadata }>('../content/posts/*/*.jpg', { eager: true });
@@ -65,9 +67,9 @@ const planLink = `/tools/acclimatization-planner/#plan=${routePlan(r.days, (s) =
 const bases = [...new Set(days.filter((x) => x.rest).map((x) => x.d.stop))].map((id) => ({ id, walks: walksAt(id) })).filter((b) => b.walks.length);
 const basesName = bases.map((b) => short(b.id)).join(' and ');
 
-const jsonLd = routeLd(Astro.site!, { path: `/${PAGE.slug}/`, title: PAGE.h1, description: PAGE.description, written: PAGE.written, image: coverUrl, hubName: 'Routes', hubPath: '/everest-region-trek-routes/' });
+const jsonLd = routeLd(Astro.site!, { path: `/${PAGE.slug}/`, title: PAGE.h1, description: PAGE.description, written: PAGE.written, image: coverUrl, hubName: 'Routes', hubPath: '/everest-region-trek-routes/', items: articles ? { name: articles.heading, list: articles.list } : undefined });
 ---
-<Base title={`${PAGE.title} | Everest Base Camp Trek Guide`} description={PAGE.description} ogType="article" image={cover} imageAlt={PAGE.coverAlt} activeHub="routes" jsonLd={jsonLd}>
+<Base title={`${PAGE.title} | Everest Base Camp Trek Guide`} description={PAGE.description} ogType="article" image={cover} imageAlt={PAGE.coverAlt} activeHub={activeHub} jsonLd={jsonLd}>
   <div class="wrap" style="padding-top: 40px">
     <nav class="crumbs" aria-label="Breadcrumb">
       <a href="/">Home</a><span aria-hidden="true">/</span><a href="/everest-region-trek-routes/">Routes</a><span aria-hidden="true">/</span><span>{PAGE.h1}</span>
@@ -102,7 +104,7 @@ const jsonLd = routeLd(Astro.site!, { path: `/${PAGE.slug}/`, title: PAGE.h1, de
     </div>
 
     <nav class="rp-toc" aria-label="On this page">
-      <a href="#map">Map and profile</a><a href="#days">Day by day</a><a href="#walks">Walks from {basesName}</a>{T.sections.map((s) => <a href={`#${s.id}`}>{s.toc}</a>)}
+      <a href="#map">Map and profile</a><a href="#days">Day by day</a><a href="#walks">Walks from {basesName}</a>{T.sections.map((s) => <a href={`#${s.id}`}>{s.toc}</a>)}{articles && <a href="#articles">Articles</a>}
     </nav>
 
     <section id="map" class="rp-sec">
@@ -196,6 +198,13 @@ const jsonLd = routeLd(Astro.site!, { path: `/${PAGE.slug}/`, title: PAGE.h1, de
         <p style="margin: 4px 0 0; font-size: 15px; color: var(--muted)">{AUTHOR_BIO_SHORT}</p>
       </div>
     </div>
+
+    {articles && (
+      <section id="articles" class="rp-sec rp-articles">
+        <h2 class="rp-h2">{articles.heading}</h2>
+        <slot name="articles" />
+      </section>
+    )}
   </div>
 </Base>
 
@@ -233,4 +242,18 @@ const jsonLd = routeLd(Astro.site!, { path: `/${PAGE.slug}/`, title: PAGE.h1, de
   .rp-walk { padding: 18px 0 22px; border-top: 1px solid var(--line-soft); scroll-margin-top: 20px; }
   .rp-wh { font-family: var(--sans); font-weight: 700; font-size: 18px; margin: 0 0 10px; }
   .rp-about { margin-top: 56px; max-width: 760px; font-size: 15px; }
+  .rp-articles { max-width: 960px; margin-top: 72px; padding-top: 40px; border-top: 1px solid var(--line); }
+  .rp :global(.rp-table) { width: 100%; border-collapse: collapse; margin: 18px 0; font-family: var(--sans); font-size: 15px; line-height: 1.45; }
+  .rp :global(.rp-table th), .rp :global(.rp-table td) { text-align: left; vertical-align: top; padding: 10px 12px 10px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  .rp :global(.rp-table thead th) { font-size: 13px; font-weight: 600; color: var(--muted); }
+  .rp :global(.rp-table tbody th) { font-weight: 800; white-space: nowrap; }
+  @media (max-width: 640px) {
+    .rp :global(.rp-table), .rp :global(.rp-table tbody), .rp :global(.rp-table tr), .rp :global(.rp-table th), .rp :global(.rp-table td) { display: block; }
+    .rp :global(.rp-table thead) { display: none; }
+    .rp :global(.rp-table tr) { padding: 8px 0; border-bottom: 1px solid var(--line); }
+    .rp :global(.rp-table th), .rp :global(.rp-table td) { border: 0; padding: 4px 0; }
+    .rp :global(.rp-table td::before) { display: block; font-size: 13px; color: var(--muted); }
+    .rp :global(.rp-table td:nth-of-type(1)::before) { content: 'Day 8'; }
+    .rp :global(.rp-table td:nth-of-type(2)::before) { content: 'Day 9'; }
+  }
 </style>

@@ -2,7 +2,7 @@
   { "id": "routes", "slug": "everest-region-trek-routes", "kind": "hub", "status": "built", "step": "12.7 (short version), 12.9 (comparison and route chooser)",
     "title": "Everest region trek routes: EBC, Gokyo Lakes and Cho La", "parent": null,
     "queries": ["everest region treks", "khumbu treks", "everest trek routes", "ebc vs gokyo", "gokyo or everest base camp", "which everest trek"] },
-  { "id": "classic", "slug": "everest-base-camp-trek", "kind": "route", "route": "classic", "status": "existing", "step": "12.8",
+  { "id": "classic", "slug": "everest-base-camp-trek", "kind": "route", "route": "classic", "status": "built", "step": "12.8",
     "title": "Everest Base Camp trek", "parent": "routes",
     "queries": ["everest base camp trek", "ebc trek", "everest base camp trek itinerary", "ebc trek days", "kala patthar", "kala patthar height"] },
   { "id": "gokyo-cho-la-ebc", "slug": "everest-base-camp-via-gokyo-and-cho-la", "kind": "route", "route": "gokyo-cho-la-ebc", "status": "built", "step": "12.7",
