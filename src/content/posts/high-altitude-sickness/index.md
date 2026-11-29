@@ -2,7 +2,7 @@
 title: High Altitude Sickness
 description: "High altitude sickness on the Everest Base Camp trek: the forms (AMS, HAPE, HACE) and the warning signs of each."
 pubDate: '2010-10-29'
-updatedDate: '2011-12-18'
+updatedDate: '2026-11-29'
 type: post
 layout: article
 hub: altitude-sickness
@@ -40,7 +40,7 @@ cover: ./lead-ams.jpg
 → [High Altitude Pulmonary Edema (HAPE) Symptoms](#high-altitude-pulmonary-edema-hape-symptoms "High Altitude Pulmonary Edema (HAPE) Symptoms")  
 → [High Altitude Cerebral Edema (HACE) Symptoms](#high-altitude-cerebral-edema-hace-symptoms "High Altitude Cerebral Edema (HACE) Symptoms")  
 → [Information about treating HACE](#information-about-treating-hace "Information about treating HACE")  
-→ [Dexamethasone Use and Dosage](#dexamethasone-use-and-dosage "Dexamethasone Use and Dosage")  
+→ [Dexamethasone use](#dexamethasone-use-and-dosage "Dexamethasone use")  
 → [Altitude Oxygen](#altitude-oxygen "Altitude Oxygen")  
 → [Hyperbaric Chamber (Gamow Bag)](#hyperbaric-chamber-gamow-bag "Hyperbaric Chamber (Gamow Bag)")
 
@@ -85,7 +85,7 @@ Mild altitude sickness symptoms are experienced by about up to 20% of trekkers a
 
 ## High Altitude Pulmonary Edema (HAPE) Symptoms
 
-In the mountains, any of the following symptoms could indicate the mildest form of high altitude sickness, HAPE:
+In the mountains, any of the following symptoms could indicate High Altitude Pulmonary Edema (HAPE), a dangerous form of high altitude sickness that can kill if it is not treated:
 
 - at the slightest exertion – serious fatigue, shortness of breath and dry cough
 - shortness of breath at rest
@@ -100,15 +100,15 @@ In the mountains, any of the following symptoms could indicate the mildest form 
 
 HAPE usually gets worse on the second night after to ascent to a new altitude and the most frequent victims are young, trained climbers and trekkers. HAPE is accentuated by overexertion and cooling of the body. Moreover, this often begins at night and becomes more acute during physical exertion. Serious cases of HAPE are often also accompanied by HACE due to the rapid reduction in the quantity of oxygen in the blood to which the body responds in a similar way to how it responds to a rapid increase in altitude.
 
-The best means of preventing High Altitude Pulmonary Edema is to descend without delay by at least 500 – 1,000 meters in altitude or at least to the previous altitude at which there were no HAPE symptoms. If possible, the evacuation must be continued until there is a visible improvement in the condition of the victim. At this altitude the trekker suffering from HAPE should rest for a day or two and should only go higher when the symptoms of HAPE have completely disappeared. Descending to a lower altitude prevents additional formation of liquid in the lungs and the existing liquid begins to disappear through breathing induced ventilation.
+The most important treatment for High Altitude Pulmonary Edema is to descend without delay by at least 500 – 1,000 meters in altitude or at least to the previous altitude at which there were no HAPE symptoms. If possible, the evacuation must be continued until there is a visible improvement in the condition of the victim. At this altitude the trekker suffering from HAPE should rest for a day or two and should only go higher when the symptoms of HAPE have completely disappeared. Descending to a lower altitude prevents additional formation of liquid in the lungs and the existing liquid begins to disappear through breathing induced ventilation.
 
 The most effective means of treating HAPE are a rapid reduction in altitude, rest, additional oxygen and consumption of liquids.
 
-In serious cases trekkers must take 10 – 20 mg of the most important medicine for HAPE, Nifedipine (alternatively known under the names Procardia, Adalat, Apo-Nifed, Nifedical, Novo-Nifedin, Nu-Nifed) every 8 hours. You can also get by with Acetazolamide (Diamox), Salmeterol, Sildenafil (Viagra) or Tadalafil (Cialis). Nifedipine, Acetazolamide (Diamox), Sildenafil/Tadalafil reduce pulmonary hypertension, but it is dangerous to use these medicines without proper medical supervision. Salmeterol is widely used in the treatment of asthma and helps the body to effectively absorb the liquid from High Altitude Pulmonary Edema.
+Doctors also treat HAPE with medicines, above all nifedipine (also sold as Procardia or Adalat), and sometimes sildenafil or tadalafil. They are prescription medicines and dangerous without medical supervision, so do not plan to treat HAPE yourself: going down comes first. Nifedipine is also used to prevent HAPE in people who have had it before; if that applies to you, talk to your doctor before the trip.
 
-If available, providing the victim of high altitude sickness with supplementary oxygen can also produce a good effect if administered in the amount of 4 – 6 liters per minute.
+If it is available, supplementary oxygen also helps.
 
-One should bear in mind that the majority of the items mentioned above are prescription medicines and they must be obtained in good time before trekking, because along trekking routes they can only be obtained from doctors at specialized HRA help points that are usually located at about the midpoint of the most popular trekking routes in Nepal at an altitude of approximately 4,500 m. On the Everest Base Camp trek one is located is Pheriche (4,400 m), while on the Gokyo trek a help point is located at Machermo (4,400 m).
+One should bear in mind that the majority of the items mentioned above are prescription medicines and they must be obtained in good time before trekking, because along trekking routes they can only be obtained from doctors at the aid posts of the Himalayan Rescue Association (HRA), which are open in the spring and autumn seasons. On the Everest Base Camp trek the aid post is in Pheriche (4,371 m). The porters' rescue post that used to work in Machermo on the Gokyo trek closed in 2020, so there is no doctor to count on in the Gokyo valley.
 
 One should remember that High Altitude Pulmonary Edema can be confused with a mountain cough and bronchitis, both of which are characterized by a persistent cough with or without coughing up mucus, however if you are suffering from a mountain cough or bronchitis there is no shortness of breath whilst at rest and no feeling of acute lethargy.  
 <a id="high-altitude-cerebral-edema-hace-symptoms"></a>
@@ -147,19 +147,19 @@ Dexamethasone can completely remove the symptoms of high altitude sickness in a 
 Side effects include euphoria in some people, trouble sleeping, and an increased blood sugar level in diabetics.  
 <a id="dexamethasone-use-and-dosage"></a>
 
-## Dexamethasone Use and Dosage
+## Dexamethasone use
 
-For treatment of high altitude sickness: Two doses of 4 mg, 6 hours apart. This can be given orally, or by an injection if the patient is vomiting. Children may be given 1 mg/kg of body weight, up to 4 mg maximum; a second dose is given in 6 hours. Do not ascend until at least 12 hours after the last dose, and then only if there are no symptoms of high altitude sickness.  
+Dexamethasone for HACE is given by a doctor or on a doctor's instructions, as tablets or as an injection if the sick person is vomiting; the dose for children is different from the dose for adults. Carry it only if a doctor has prescribed it for you and explained when to use it. Do not go higher while you are taking it, and only when you have no symptoms of high altitude sickness without it.  
 <a id="altitude-oxygen"></a>
 
 ## Altitude Oxygen
 
-High altitude sickness symptoms resolve very rapidly (minutes) on moderate-flow oxygen (2-4 liters per minute, by nasal cannula). There may be rebound symptoms if the duration of therapy is inadequate – several hours of treatment may be needed. In most high altitude environments, oxygen is a precious commodity, and as such is usually reserved for more serious cases of HACE and HAPE.  
+High altitude sickness symptoms resolve very rapidly (minutes) on oxygen given at a moderate flow, by nasal cannula. There may be rebound symptoms if the duration of therapy is inadequate – several hours of treatment may be needed. In most high altitude environments, oxygen is a precious commodity, and as such is usually reserved for more serious cases of HACE and HAPE.  
 <a id="hyperbaric-chamber-gamow-bag"></a>
 
 ## Hyperbaric Chamber (Gamow Bag)
 
-Treatment in a portable hyperbaric bag (Hyperbaric Chamber, Gamow bag) is essentially equivalent to descent or treatment with oxygen; the trekkerheitil is inside a pressurized bag breathing an atmosphere equivalent to a much lower altitude. High altitude sickness symptoms rapidly resolve (minutes), but may recur if treatment is too short – at least two hours are needed. Dexamethasone works as well, though not quite as fast, is much cheaper, and far less labor-intensive than hyperbaric therapy. Hyperbaric treatment is usually reserved for more serious cases such as HACE and HAPE.
+Treatment in a portable hyperbaric bag (Hyperbaric Chamber, Gamow bag) is essentially equivalent to descent or treatment with oxygen; the trekker is inside a pressurized bag breathing an atmosphere equivalent to a much lower altitude. High altitude sickness symptoms rapidly resolve (minutes), but may recur if treatment is too short – at least two hours are needed. Dexamethasone works as well, though not quite as fast, is much cheaper, and far less labor-intensive than hyperbaric therapy. Hyperbaric treatment is usually reserved for more serious cases such as HACE and HAPE.
 
 In most cases the trekker who has fallen ill will survive and make a full recovery if he quickly descends to as low an altitude as possible. The drunken gait is likely to remain for a few days after his descent to safety. Once the symptoms of HACE have passed completely, the trekker can once again ascend into the mountains.
 
