@@ -182,6 +182,24 @@ for (const t of tagTargets) {
   if (t.interim === t.final) notes.push(`${w}: interim and final are the same, no need to list it`);
 }
 
+// Measured lines (scripts/build_tracks.py): one per segment, running from its `from` stop to its `to` stop.
+// A line that starts far from its stop means the trail graph snapped to the wrong path or the file is stale.
+const TRACK_END_M = 250;
+if (existsSync(new URL('tracks.json', dir))) {
+  const tracks = load('tracks.json').segments;
+  const m = (p, s) => Math.hypot((p[0] - s.lon) * 111320 * Math.cos((27.85 * Math.PI) / 180), (p[1] - s.lat) * 110574);
+  for (const g of segments) {
+    const t = tracks[g.id];
+    if (!t) { err(`tracks.json: no line for segment ${g.id}; rerun scripts/build_tracks.py`); continue; }
+    if (!(t.line?.length >= 2) || !(t.km > 0)) { err(`tracks.json ${g.id}: empty line`); continue; }
+    if (!!t.approx !== !!g.approx) err(`tracks.json ${g.id}: approx differs from segments.json; rerun scripts/build_tracks.py`);
+    const [a, b] = [t.line[0], t.line[t.line.length - 1]];
+    if (STOP.has(g.from) && m(a, STOP.get(g.from)) > TRACK_END_M) err(`tracks.json ${g.id}: line starts ${Math.round(m(a, STOP.get(g.from)))} m from ${g.from}`);
+    if (STOP.has(g.to) && m(b, STOP.get(g.to)) > TRACK_END_M) err(`tracks.json ${g.id}: line ends ${Math.round(m(b, STOP.get(g.to)))} m from ${g.to}`);
+  }
+  for (const id of Object.keys(tracks)) if (!segments.some((g) => g.id === id)) err(`tracks.json: line for unknown segment ${id}`);
+} else err('tracks.json missing; run scripts/build_tracks.py');
+
 if (notes.length) {
   console.log(`khumbu data: ${notes.length} altitude note(s) for review`);
   for (const n of notes) console.log(`  - ${n}`);
